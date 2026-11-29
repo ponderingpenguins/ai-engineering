@@ -8,24 +8,27 @@ import json
 import logging
 import math
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, fields
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 from omegaconf import OmegaConf
 
-from data.resample import RandomOversampler
-from models.model import BaseModel
-from config.training import RunConfig
 from config.loader import check_run_config
-from training.fitting import FitConfig, History, fit_fold
-from evaluation.records import BestSetting, Candidate, InnerFold, Setting, Tuning
+from config.training import RunConfig
+from data.resample import RandomOversampler
 from evaluation.metrics import macro_f1
+from evaluation.records import BestSetting, Candidate, InnerFold, Setting, Tuning
+from models.model import BaseModel
+from training.fitting import FitConfig, History, fit_fold
+from training.pointnet_search import PointNetSearch
 from training.splitting import inner_splits
 
 logger = logging.getLogger(__name__)
+FitJob = tuple[Setting, int]
 
 
 def hyperparameter_names(cfg: RunConfig) -> list[str]:
@@ -94,6 +97,48 @@ def median_epoch(epochs: Sequence[int]) -> int:
     return max(1, math.ceil(float(np.median(epochs))))
 
 
+def _fit_config(candidate: FitConfig | BaseModel) -> FitConfig:
+    return candidate if isinstance(candidate, FitConfig) else FitConfig(candidate)
+
+
+@dataclass
+class _CandidateEvaluator:
+    make_candidate: Callable[[Setting], FitConfig | BaseModel]
+    x: np.ndarray
+    y: np.ndarray
+    groups: np.ndarray
+    classes: np.ndarray
+    inner: list[tuple[np.ndarray, np.ndarray]]
+    resampler: RandomOversampler | None
+
+    def __call__(self, job: FitJob) -> Candidate:
+        setting, seed_offset = job
+        true, pred, folds, epochs = [], [], [], []
+        for fit_idx, val_idx in self.inner:
+            candidate = _fit_config(self.make_candidate(setting))
+            model = candidate.model
+            seed = candidate.seed + seed_offset
+            history = fit_fold(model, self.x, self.y, fit_idx, val_idx, training=candidate.training,
+                               augment=candidate.augment, seed=seed, resampler=self.resampler,
+                               val_weight_labels=self.y).history
+            predicted = model.predict(self.x[val_idx])
+            y_val = self.y[val_idx]
+            epoch, loss = best_epoch(history), kept_val_loss(history)
+            if loss is None:
+                raise ValueError("the model reports no validation loss, so settings cannot be compared")
+            folds.append(InnerFold(str(self.groups[val_idx][0]), epoch, loss, macro_f1(y_val, predicted, self.classes), seed))
+            true.append(y_val)
+            pred.append(predicted)
+            if epoch is not None:
+                epochs.append(epoch)
+        if not epochs:
+            raise ValueError("the model reports no best epoch, so no epoch count can be chosen")
+        predictions = np.concatenate(pred)
+        return Candidate(setting, float(np.mean([fold.val_loss for fold in folds])), median_epoch(epochs),
+                         folds, macro_f1(np.concatenate(true), predictions, self.classes),
+                         dict(Counter(predictions.tolist())))
+
+
 @dataclass
 class Tuner:
     """Compare settings on inner person-wise folds and build the chosen refit model."""
@@ -101,6 +146,7 @@ class Tuner:
     make_candidate: Callable[[Setting], FitConfig | BaseModel]  # Fresh model and fitting settings.
     grid: list[Setting]
     resampler: RandomOversampler | None = None  # Repeat inner training windows only.
+    search: PointNetSearch | None = None
 
     def __post_init__(self) -> None:
         """Reject an empty candidate grid before starting any training."""
@@ -120,52 +166,56 @@ class Tuner:
 
         Returns:
             The setting with the lowest mean inner validation loss, its median best
-            epoch count and all candidate results. Ties favour the earlier grid entry.
+            epoch count and all candidate results.
 
         Raises:
             ValueError: If inner splits need more people, a candidate has no validation
                 loss, or no usable epoch count is recorded.
         """
-        inner = inner_splits(train, groups)
-        candidates = []
-        for number, setting in enumerate(self.grid, start=1):
-            true, pred, folds, epochs, losses = [], [], [], [], []
-            for fit_idx, val_idx in inner:
-                candidate = self._candidate(setting)
-                model = candidate.model
-                history = fit_fold(model, x, y, fit_idx, val_idx, training=candidate.training,
-                                   augment=candidate.augment, seed=candidate.seed, resampler=self.resampler,
-                                   val_weight_labels=y[train]).history  # Shared source for validation weights.
-                predicted = model.predict(x[val_idx])
-                epoch, loss = best_epoch(history), kept_val_loss(history)
-                if loss is None:
-                    raise ValueError("the model reports no validation loss, so settings cannot be compared")
-                folds.append(InnerFold(str(groups[val_idx][0]), epoch, loss, macro_f1(y[val_idx], predicted, classes)))
-                losses.append(loss)
-                true.append(y[val_idx])
-                pred.append(predicted)
-                if epoch is not None:
-                    epochs.append(epoch)
-            if not epochs:
-                raise ValueError("the model reports no best epoch, so no epoch count can be chosen")
-            score, f1 = float(np.mean(losses)), macro_f1(np.concatenate(true), np.concatenate(pred), classes)
-            candidates.append(Candidate(setting, score, median_epoch(epochs), folds, f1,
-                                        dict(Counter(np.concatenate(pred).tolist()))))
-            logger.info("tune %d/%d %s: val loss %.4f (macro_f1 %s), best epochs %s", number, len(self.grid), setting,
-                        score, "N/A" if f1 is None else f"{f1:.3f}", epochs)
+        train_groups = groups[train]
+        inner = inner_splits(np.arange(len(train)), train_groups)
+        evaluator = _CandidateEvaluator(self.make_candidate, x[train], y[train], train_groups, classes, inner, self.resampler)
+        return self._search(partial(map, evaluator))
 
-        best = min(candidates, key=lambda c: c.score)  # Equal scores keep the earlier grid entry.
+    def _search(self, evaluate: Callable[[Iterable[FitJob]], Iterable[Candidate]]) -> Tuning:
+        candidates = []
+        for number, result in enumerate(evaluate((setting, 0) for setting in self.grid), start=1):
+            candidates.append(result)
+            logger.info("tune %d/%d %s: val loss %.4f (macro_f1 %s)", number, len(self.grid), result.setting,
+                        result.score, result.macro_f1)
+
+        finalists = candidates
+        if self.search is not None:
+            default = candidates[0]
+            refinements = self.search.refine(sorted(candidates, key=lambda c: c.score))
+            logger.info("tune: evaluating %d refinements", len(refinements))
+            candidates.extend(evaluate((setting, 0) for setting in refinements))
+            ranked = sorted((c for c in candidates if c is not default), key=lambda c: c.score)
+            finalists = [*ranked[:self.search.config.finalists - 1], default]
+            additional = self.search.config.additional_seeds
+            logger.info("tune: confirming %d finalists on %d additional seeds", len(finalists), additional)
+            if additional:
+                jobs = ((finalist.setting, offset) for finalist in finalists for offset in range(1, additional + 1))
+                confirmed = iter(evaluate(jobs))
+                for finalist in finalists:
+                    repeats = [next(confirmed) for _ in range(additional)]
+                    f1s = [c.macro_f1 for c in [finalist, *repeats] if c.macro_f1 is not None]
+                    counts = Counter(finalist.predicted_classes)
+                    for repeat in repeats:
+                        finalist.folds.extend(repeat.folds)
+                        counts.update(repeat.predicted_classes)
+                    finalist.score = float(np.mean([fold.val_loss for fold in finalist.folds]))
+                    finalist.epochs = median_epoch([fold.best_epoch for fold in finalist.folds if fold.best_epoch is not None])
+                    finalist.macro_f1 = float(np.mean(f1s)) if f1s else None
+                    finalist.predicted_classes = dict(counts)
+
+        best = min(finalists, key=lambda c: c.score)
         logger.info("tune: best setting %s, %d epochs", best.setting, best.epochs)
         return Tuning(best.setting, best.epochs, best.score, candidates)
 
-    def _candidate(self, setting: Setting) -> FitConfig:
-        """Construct a fresh candidate, wrapping bare models in default fitting settings."""
-        candidate = self.make_candidate(setting)
-        return candidate if isinstance(candidate, FitConfig) else FitConfig(candidate)
-
     def build(self, tuning: Tuning) -> FitConfig:
         """Build a fresh candidate with the winning overrides and selected epoch count."""
-        return self._candidate({**tuning.setting, "training.epochs": tuning.epochs})
+        return _fit_config(self.make_candidate({**tuning.setting, "training.epochs": tuning.epochs}))
 
 
 def best_overall(tunings: Sequence[Tuning]) -> BestSetting:

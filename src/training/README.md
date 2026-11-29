@@ -86,7 +86,9 @@ Inside `fit_torch()`:
 
 ### 4. Nested LOPO Tuning and Voting (`tuning.py`)
 
-`run_tune()` validates every grid key and value against `hyperparameter_names(cfg)` (all fields of `model.arch`, `model.augment`, and `training` except `validation`; `baseline` is rejected) before loading data.
+`run_tune()` validates candidate keys and values before loading data. Candidates can override `model.arch`, `model.augment`, and every `training` field except `validation`. For PointNet, `tune.strategy=sobol` generates candidates from a joint search space, refines within each outer fold and repeats finalists across seeds.
+
+Each of the top 32 PointNet candidates gets 32 model and optimiser variations and 32 augmentation variations. Sixteen of the model variations also test a neighbouring batch size, class weighting, oversampling, or class weighting and oversampling together, with four variations per change.
 
 Inside each outer fold:
 

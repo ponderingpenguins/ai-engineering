@@ -80,7 +80,7 @@ Every workflow runs through `main.py`. Pass `--help` after any subcommand for it
 | `python main.py annotate`         | Launch the local camera-video lying annotation server (`--port`, `--csv`, `--lan`, `--no-browser`).                                                       |
 | `python main.py audit`            | Compare reviewed lying annotations against raw `label_pose` (`--csv`, `--out`, `--port`).                                                                 |
 | `python main.py cv`               | Run person-grouped cross-validation and write metrics, loss curves, checkpoints, and `report.md`.                                                               |
-| `python main.py tune`             | Run nested leave-one-person-out hyperparameter search over `tune.grid` and save the overall winner to `results/tuned.yaml`.                                   |
+| `python main.py tune`             | Run nested person-wise tuning using an explicit grid or the PointNet Sobol search and save the winner to `results/tuned.yaml`.                                   |
 | `python main.py train-final`      | Train one deployment model on all available participants using `results/tuned.yaml` and save `final.pt`.                                                      |
 | `python main.py report <run_dir>` | Rebuild `report.md` and loss-curve figures from an existing `results.json`.                                                                                   |
 
@@ -164,6 +164,15 @@ python main.py tune 'tune.grid=[{model.arch.hidden: 64}, {model.arch.hidden: 128
 # 2. Train one final model on all people using results/tuned.yaml -> results/<run>_final/final.pt
 python main.py train-final
 ```
+
+The joint PointNet search uses these commands.
+
+```bash
+python main.py tune model=pointnet tune.strategy=sobol
+python main.py train-final model=pointnet
+```
+
+Edit [the PointNet search space](config/search/pointnet.yaml) to change bounds, candidate values, sampling shares, or control settings. The search screens 4,096 configurations, refines 2,048 per outer fold, and checks 128 finalists per fold at seven additional seeds. The run directory includes the initial pool in `candidates.json` and the search space and per-seed validation scores in `results.json`. For a smoke run, add `tune.samples=10 tune.refine_top=1 tune.refine_per_candidate=2 tune.finalists=2 tune.additional_seeds=1`.
 
 1. Each outer fold holds out one participant for testing.
 2. Inside the outer training fold, every candidate in `tune.grid` is evaluated by inner leave-one-person-out using pooled outer-training class weights so validation losses across inner people stay on one scale.

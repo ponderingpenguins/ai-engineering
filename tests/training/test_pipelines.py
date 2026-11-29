@@ -272,6 +272,63 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
         assert fold.n_train_after_resampling == (fold.n_train if restored.width == 8 else 12)
 
 
+def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path):
+    tiny_dataset(tmp_path / "baked", pointcloud=True)
+    relative = Path("config/search/pointnet.yaml")
+    source = Path(__file__).resolve().parents[2] / relative
+    search_file = tmp_path / relative
+    search_file.parent.mkdir(parents=True)
+    search_file.write_text(source.read_text().replace("width: [32, 64, 96, 128, 192, 256, 384]", "width: [64]"))
+    cfg = pointnet_cfg(tmp_path)
+    cfg.cv.folds = None
+    cfg.tune.strategy = "sobol"
+    cfg.tune.samples = 10
+    cfg.tune.refine_top = 1
+    cfg.tune.refine_per_candidate = 2
+    cfg.tune.finalists = 2
+    cfg.tune.additional_seeds = 1
+
+    results = run_tune(cfg, tmp_path)
+    out = next((tmp_path / "results").iterdir())
+    initial = json.loads((out / "candidates.json").read_text())
+    assert len(initial) == 10 and len(results.folds) == 4
+    assert initial[0]["model.arch.width"] == 128 and initial[9]["model.arch.width"] == 64
+    assert results.config["search_space"]["architecture"]["width"] == [64]
+    for fold in results.folds:
+        tuning = fold.tuning
+        assert [c.setting for c in tuning.candidates[:10]] == initial
+        assert len(tuning.candidates) == 12
+        confirmed = [c for c in tuning.candidates if len(c.folds) == 6]
+        assert len(confirmed) == 2 and tuning.candidates[0] in confirmed
+        assert tuning.setting == min(confirmed, key=lambda c: c.score).setting
+        for candidate in tuning.candidates:
+            assert not set(fold.test_groups).intersection(f.val_group for f in candidate.folds)
+            assert [f.seed for f in candidate.folds] == ([7] * 3 + [8] * 3 if candidate in confirmed else [7] * 3)
+
+
+def test_sobol_refinement_varies_batch_size_and_class_balance():
+    from config.training import TuneConfig
+    from evaluation.records import Candidate
+    from training.pointnet_search import PointNetSearch, SearchSpace, default_setting
+
+    root = Path(__file__).resolve().parents[2]
+    search = PointNetSearch(TuneConfig(), SearchSpace.load(root / "config/search/pointnet.yaml"))
+    parent = default_setting()
+    variants = search.refine([Candidate(parent, 0.0, 1)])
+    training = {"training.batch_size", "training.class_weights", "training.oversample_ratio"}
+    changes = [{key for key in training if variant[key] != parent[key]} for variant in variants]
+    assert len(variants) == 64
+    assert [change for change in changes if change] == [
+        {"training.batch_size"}, {"training.class_weights"}, {"training.oversample_ratio"},
+        {"training.class_weights", "training.oversample_ratio"},
+    ] * 4
+    assert all(variant["training.batch_size"] in (16, 64) for variant in variants[2::16])
+    assert all(variant[key] == parent[key] for variant in variants[::2]
+               for key in parent if key.startswith("model.augment."))
+    assert all(variant[key] == parent[key] for variant in variants[1::2]
+               for key in parent if not key.startswith("model.augment."))
+
+
 def test_final_fits_all_windows_saves_tuned_metadata_and_bypasses_cv(tmp_path, monkeypatch):
     import training.cross_validation as cv
     import training.splitting as splitting

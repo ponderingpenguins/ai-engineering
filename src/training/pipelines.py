@@ -7,23 +7,33 @@ The command-line parser in main.py calls these functions.
 import json
 import logging
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 from datasets import Dataset, load_from_disk
 
+from config.training import RunConfig
 from data.preprocess import preprocess_dataset
 from data.windowing import build_windows, window_timing
-from models.factory import MODEL_CLASSES, build_model
-from config.training import RunConfig
 from evaluation.records import FinalResult, RunResults
-from training.splitting import GroupKFoldSplitter
+from models.factory import MODEL_CLASSES, build_model
 from training.cross_validation import CrossValidator
 from training.fitting import FitConfig, build_augment, fit_fold
-from training.tuning import Tuner, apply_tuned, hyperparameter_names, load_tuned, save_tuned, validate_grid, with_setting
+from training.pointnet_search import PointNetSearch, SearchSpace
+from training.splitting import GroupKFoldSplitter
+from training.tuning import (
+    Tuner,
+    apply_tuned,
+    hyperparameter_names,
+    load_tuned,
+    save_tuned,
+    validate_grid,
+    with_setting,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,23 +112,50 @@ def run_cv(cfg: RunConfig, root: Path) -> RunResults:
     return _cross_validator(cfg, root, data).cross_validate(data.x, data.y, data.groups)
 
 
-def run_tune(cfg: RunConfig, root: Path) -> RunResults:
-    """Tune inside each outer training fold, evaluate refits and save the overall winner."""
-    if not cfg.tune.grid:
-        raise ValueError("tune requires a non-empty tune.grid")
-    validate_grid(cfg.tune.grid, hyperparameter_names(cfg))
-    # Validate candidate values as well as names before loading the baked data.
-    for setting in cfg.tune.grid:
-        with_setting(cfg, setting)
-    data = _prepare_data(cfg, root)
+class _CandidateFactory:
+    def __init__(self, cfg: RunConfig) -> None:
+        self.cfg = replace(cfg, tune=replace(cfg.tune, grid=[]))
 
-    def make_candidate(setting: dict[str, Any]) -> FitConfig:
-        """Construct a fresh model and training settings from one validated candidate."""
-        candidate = with_setting(cfg, setting)
+    @lru_cache(maxsize=8192)
+    def _config(self, items: tuple[tuple[str, Any], ...]) -> RunConfig:
+        return with_setting(self.cfg, dict(items))
+
+    def config(self, setting: dict[str, Any]) -> RunConfig:
+        return self._config(tuple(sorted(setting.items())))
+
+    def __call__(self, setting: dict[str, Any]) -> FitConfig:
+        candidate = self.config(setting)
         return FitConfig(build_model(candidate.model), candidate.training,
                          build_augment(candidate.model), candidate.seed)
 
-    tuner = Tuner(make_candidate, cfg.tune.grid)
+
+def run_tune(cfg: RunConfig, root: Path) -> RunResults:
+    """Tune inside each outer training fold, evaluate refits and save the overall winner."""
+    strategy = cfg.tune.strategy
+    search = None
+    settings = cfg.tune.grid
+    if strategy == "sobol":
+        if cfg.model.name != "pointnet" or settings:
+            raise ValueError("tune.strategy=sobol requires model=pointnet and an empty tune.grid")
+        search = PointNetSearch(cfg.tune, SearchSpace.load(root / "config/search/pointnet.yaml"))
+        settings = search.initial()
+    elif strategy != "grid":
+        raise ValueError("tune.strategy must be grid or sobol")
+    elif not settings:
+        raise ValueError("tune requires a non-empty tune.grid")
+    validate_grid(settings, hyperparameter_names(cfg))
+    make_candidate = _CandidateFactory(cfg)
+
+    for setting in settings:
+        make_candidate.config(setting)
+    data = _prepare_data(cfg, root)
+    if search is not None:
+        data.config["search_space"] = asdict(search.space)
+        out_dir = root / cfg.out_dir / data.stamp
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "candidates.json").write_text(json.dumps(settings, indent=2))
+
+    tuner = Tuner(make_candidate, settings, search=search)
     results = _cross_validator(cfg, root, data, tuner).cross_validate(data.x, data.y, data.groups)
     if results.tuned is not None:
         for target in (root / cfg.tune.best_path, root / cfg.out_dir / data.stamp / "tuned.yaml"):

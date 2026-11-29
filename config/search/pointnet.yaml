@@ -1,0 +1,38 @@
+learning_rate: [0.0001, 0.005]
+weight_decay: [0.000001, 0.05]
+weight_decay_zero_share: 0.20
+
+architecture:
+  width: [32, 64, 96, 128, 192, 256, 384]
+  dropout: [0, 0.1, 0.2, 0.35, 0.5, 0.6]
+  point_dropout: [0, 0.05, 0.1, 0.2, 0.3, 0.4]
+
+training:
+  batch_size: [16, 32, 64, 128]
+  class_weights: [false, true]
+  oversample_ratio: [0.50, 0.75, 1.00]
+oversampling_off_share: 0.50
+
+augmentation_off_share: 0.40
+orientation_mirror_share: 0.20
+augmentation:
+  point_drop: [0, 0.1, 0.2, 0.3, 0.4]
+  jitter: [0, 0.01, 0.025, 0.05, 0.10]
+  shift_m: [0, 0.10, 0.20, 0.30]
+  height_m: [0, 0.05, 0.10, 0.20]
+  tilt_deg: [0, 2, 5]
+  orientation: [0, mirror, 15, 45, 90, 180]
+  ghost_points: [0, 1, 2, 3]
+  snr_jitter_db: [0, 0.5, 1, 2, 3]
+
+balance_control_ratio: 0.50
+mild_augmentation:
+  point_drop: 0.1
+  jitter: 0.01
+  shift_m: 0.10
+  height_m: 0.05
+  tilt_deg: 2
+  yaw_deg: 15
+  mirror: false
+  ghost_points: 1
+  snr_jitter_db: 0.5

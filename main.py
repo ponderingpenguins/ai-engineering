@@ -42,7 +42,7 @@ def main() -> None:
     args, overrides = parser.parse_known_args()
     try:
         cfg = load_run_config(REPO, overrides)
-        if args.command == "tune" and not cfg.tune.grid:
+        if args.command == "tune" and cfg.tune.strategy == "grid" and not cfg.tune.grid:
             raise ValueError("tune requires a non-empty tune.grid")
     except (TypeError, ValueError, OmegaConfBaseException) as error:
         parser.error(str(error))
