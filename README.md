@@ -190,6 +190,17 @@ Each `cv` or `tune` run writes `results/<YYYYMMDD-HHMMSS>_<model>/`:
 
 Rebuild any run's report and plots with `python main.py report results/<run>`. For equations, splitting mechanics, and small-cohort caveats, see [src/training/README.md](src/training/README.md), [src/evaluation/README.md](src/evaluation/README.md), and [docs/modeling.md](docs/modeling.md).
 
+## Running PointNet on Hábrók
+
+From the Hábrók checkout, create the environment with `module load uv` and `uv sync --locked --no-dev --python 3.12`. Use a shared path to the baked Hugging Face dataset.
+
+```bash
+sbatch --time=00:45:00 scripts/habrok/pointnet-tune.sh pilot /path/to/baked-dataset
+sbatch scripts/habrok/pointnet-tune.sh full /path/to/baked-dataset
+```
+
+Both modes use the 30-epoch cap and request 32 CPU cores and 32 GB of memory on `regular`. The pilot runs 216 inner fits with four participants and requests 45 minutes with the command above. The full job requests three days. The script runs 16 tuning workers with two CPU threads each and stages the dataset in `$TMPDIR`. Results go to `results/habrok/pointnet-<job-id>-<restart-count>/` by default. Set `POINTNET_RESULTS_DIR` to use another shared directory.
+
 ## Running on the Remote GPU PC
 
 GPU training runs on `haukurs_pc` (Windows + WSL2 + RTX 3070 over Tailscale) via wrapper scripts in `scripts/remote_pc/`. Override target host or path with `PC_HOST` and `PC_DIR`.
