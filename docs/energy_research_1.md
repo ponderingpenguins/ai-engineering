@@ -6,6 +6,8 @@
 
 **Status:** research and proposed implementation, reviewed against the repository on 27 November 2026. The quality module, calibration command, quality logs, and automatic controller below are proposed additions. They have not been implemented or tested on hardware as part of this work.
 
+**Implemented subset:** a reduced version (live viewer, single person assumed present) is described in [the energy viewer guide](energy_viewer_guide.md#scope-and-limitations), which lists what is in and out of scope.
+
 ## 1. What problem are we trying to solve?
 
 We want to know whether a radar recording contains useful information about a person, especially a person lying still on the floor. We also want to know what an operator should change when the recording is poor.
