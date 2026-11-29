@@ -105,16 +105,17 @@ def test_config_hash_ignores_comments_and_whitespace():
     assert q.config_hash(["sensorStop", "% x", "frameCfg  0 2"]) == q.config_hash(["sensorStop\n", "frameCfg 0 2"])
 
 
-def test_monitor_restarts_on_gap_and_invalid_frame(policy, ctx):
+def test_monitor_rolls_over_gaps_and_skips_invalid_frames(policy, ctx):
     mon = q.QualityMonitor(ctx, policy)
     hm, pts = empty_frames(1)[0], roi_points()
     for n in range(1, 21):
         w = mon.push(n, hm, pts)
     assert w.status == "ready"
-    w = mon.push(23, hm, pts)
-    assert w.status == "warming_up" and w.frames == 1 and "gap" in mon.notice
-    w = mon.push(24, hm[:10], pts)
-    assert w.frames == 0 and "wrong_heatmap_shape" in mon.notice
+    w = mon.push(500, hm, pts)  # a gap does not clear the window
+    assert w.status == "ready" and mon.frames[-1].frame_num == 500
+    w = mon.push(501, hm[:10], pts)  # an invalid frame is skipped
+    assert w.status == "ready" and mon.frames[-1].frame_num == 500
+    assert "wrong_heatmap_shape" in mon.notice
 
 
 def test_monitor_collects_reference_then_scores_heatmap(policy, ctx):

@@ -275,15 +275,14 @@ def score_window(frames: Sequence[FrameMetrics], policy: Policy) -> WindowQualit
 
 
 class QualityMonitor:
-    """Rolling quality window over live frames. A frame gap or an invalid frame restarts the window."""
+    """Rolling window over the last window_len valid live frames. Invalid frames are skipped."""
 
     def __init__(self, context: QualityContext, policy: Policy, reference: EmptyReference | None = None):
         self.context = context
         self.policy = policy
         self.reference = reference
         self.frames: deque[FrameMetrics] = deque(maxlen=policy.window_len)
-        self.notice = ""  # last restart reason, for display
-        self._last_frame_num: int | None = None
+        self.notice = ""  # last skip or reference message, for display
         self._collecting: list[np.ndarray] | None = None
 
     @property
@@ -295,27 +294,19 @@ class QualityMonitor:
         """Collect the next reference_frames valid frames as the empty-room reference."""
         self._collecting = []
 
-    def restart(self, reason: str) -> None:
-        self.frames.clear()
-        self._last_frame_num = None
-        self.notice = reason
-
     def push(self, frame_num: int, heatmap: np.ndarray | None, points: np.ndarray,
              declared_points: int | None = None) -> WindowQuality:
         problem = heatmap_problem(heatmap, self.context)
         if problem:
-            self.restart(f"invalid frame {frame_num}: {problem}")
+            self.notice = f"invalid frame {frame_num} skipped: {problem}"
             return score_window(list(self.frames), self.policy)
-        if self._last_frame_num is not None and frame_num != self._last_frame_num + 1:
-            self.restart(f"frame gap after {self._last_frame_num}: starting a new quality window")
-        self._last_frame_num = frame_num
 
         if self._collecting is not None:
             self._collecting.append(np.asarray(heatmap, dtype=np.float32))
             if len(self._collecting) >= self.policy.reference_frames:
                 self.reference = fit_empty_reference(self._collecting, self.context, self.policy)
                 self._collecting = None
-                self.restart("new empty-room reference: starting a new quality window")
+                self.notice = "new empty-room reference"
 
         self.frames.append(measure_frame(heatmap, points, self.context, self.reference, self.policy,
                                          frame_num, declared_points))

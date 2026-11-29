@@ -6,7 +6,7 @@
 Keys:
     b   collect a new empty-room reference (leave the room first); saved to --reference if given
 
-Scores appear once there are 16 consecutive frames. Heatmap measurements need an empty-room reference. Thresholds: config/quality.yaml. See src/vt_radar/quality.py.
+Scores appear once there are 16 frames; the window then rolls over the last 16 valid frames. Heatmap measurements need an empty-room reference. Thresholds: config/quality.yaml. See src/vt_radar/quality.py.
 """
 
 import argparse
@@ -47,7 +47,7 @@ def status_lines(w, monitor, reference_frames):
     else:
         lines.append(f"reference: ready ({monitor.reference.n_frames} frames)")
     if w.status == "warming_up":
-        lines.append(f"warming up: {w.frames}/{monitor.policy.window_len} consecutive frames")
+        lines.append(f"warming up: {w.frames}/{monitor.policy.window_len} frames")
     else:
         m = w.measurements
         lines.append(f"heatmap {fmt(w.heatmap_score)} | points {fmt(w.pointcloud_score)} | "
@@ -111,9 +111,7 @@ def main():
                 continue
             try:
                 data = parseStandardFrame(raw, cfg)
-            except Exception as e:  # a partial/garbled frame (e.g. right after reconnecting)
-                with lock:
-                    monitor.restart(f"corrupt frame skipped ({type(e).__name__}): starting a new quality window")
+            except Exception:  # a partial/garbled frame (e.g. right after reconnecting): skip it
                 continue
             points, declared = points_from_frame(data)
             with lock:

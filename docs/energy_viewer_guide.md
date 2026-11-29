@@ -56,7 +56,7 @@ Both penalties are `((threshold − measurement) / threshold)²` below the thres
 - **The scores assume that exactly one person is in the ROI.** The viewer does not detect occupancy: it scores every full 16-frame window as if one person is present. Keep the room empty only while you collect a reference. In an empty room, low scores are the expected result and mean nothing.
 - **Make a new reference after each change to the room, the radar position or the configuration.** The viewer refuses a reference file that was made with a different configuration.
 - **Never collect a reference while a person is in the room.** The person then becomes part of the background.
-- **A frame gap or a corrupt frame starts a new window.** The viewer then shows "warming up" for 16 frames.
+- **The window rolls over the last 16 valid frames.** Lost, corrupt or invalid frames are skipped, so after a gap the window can briefly mix frames from before and after it. After a new reference or a long gap, give it 16 frames (about 3 s) to catch up.
 - **A score is not a probability.** Compare scores only under the same `policy_id`.
 - **Visibility shows presence, not posture.** A good heatmap score does not mean that the model can see that a person is lying.
 
@@ -103,7 +103,7 @@ This is a first, deliberately small version of the design in [energy_research_1.
 - One heatmap penalty, `visibility`: how far the strongest ROI cells rise above the empty room (§10).
 - One point-cloud penalty, `point_count`: ROI points in the window (§12).
 - Scores, and a combined score that is missing instead of re-weighted when a penalty is missing (§15).
-- A rolling 16-frame window that restarts after a frame gap or an invalid frame.
+- A rolling window over the last 16 valid frames; lost or invalid frames are skipped.
 - A warning when heatmap cells reach the `uint16` ceiling, and when the header declares points that were not decoded.
 
 ### Out of scope
@@ -114,7 +114,7 @@ This is a first, deliberately small version of the design in [energy_research_1.
 | More than one person | — | Not handled. Two people raise visibility like one |
 | Offline batch scoring, recording inventory, saved quality logs | §6, §16 | Live viewer and replay only |
 | Separate invalid/partial/valid status for heatmap and point cloud | §5 | An invalid frame restarts the window; a missing term gives "n/a" with a reason |
-| Timestamp checks, device reset/wrap detection, frame-loss rate | §9 | Only frame-number gaps |
+| Timestamp checks, device reset/wrap detection, frame-loss rate, gap-free windows | §9 | Lost frames are skipped, not detected or counted |
 | Telling disabled point output apart from an empty cloud | §9 | Only "header declares more points than were decoded" |
 | Point ROI in room coordinates; outside-region fraction | §3.4, §12 | Points are kept if their distance from the radar is inside the ROI range |
 | Other point-cloud terms: frames without ROI points, point SNR, points above the 128-point limit | §12 | `point_count` only |

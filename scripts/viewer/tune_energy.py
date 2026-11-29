@@ -110,16 +110,15 @@ def main():
                 continue
             try:
                 data = parseStandardFrame(raw, cfg)
-            except Exception as e:  # a partial/garbled frame (e.g. right after reconnecting)
-                with lock:
-                    monitor.restart(f"corrupt frame skipped ({type(e).__name__})")
+            except Exception:  # a partial/garbled frame (e.g. right after reconnecting): skip it
                 continue
             points, declared = points_from_frame(data)
             with lock:
                 monitor.push(data.frame_num, data.range_doppler_heatmap, points, declared)
                 window = list(monitor.frames)
                 state["frames"] = len(window)
-                if len(window) == policy.window_len:
+                added = bool(window) and window[-1].frame_num == data.frame_num  # False if the frame was skipped
+                if added and len(window) == policy.window_len:
                     state["windows"].append((time.monotonic(), window_measurements(window)))
                 new_reference = monitor.reference
             if new_reference is not None and new_reference is not state["saved"]:
