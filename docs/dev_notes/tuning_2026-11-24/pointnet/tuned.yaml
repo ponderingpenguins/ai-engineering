@@ -1,0 +1,13 @@
+model: pointnet
+task:
+  target: lying_annotation
+  collapse_lying: true
+  window_len: 16
+  label_rule: any_lying
+  max_points: 128
+setting:
+  width: 128
+epochs: 9
+wins: 3
+of_folds: 4
+mean_val_loss: 0.4389263213133958
