@@ -1,4 +1,4 @@
-"""Energy functions for radar recording quality: one penalty for the heatmap, one for the point cloud.
+"""Energy functions for radar recording quality: one penalty for the heatmap, two for the point cloud.
 
 A penalty is 0 when there is no problem and grows to 1 as the problem gets worse. Heatmap values stay
 in the firmware's raw units (log2 magnitude, Q9), so visibility is in units of the empty-room spread,
@@ -20,7 +20,8 @@ from omegaconf import OmegaConf
 
 REPO = Path(__file__).resolve().parents[2]
 HEATMAP_CEILING = 65535
-TERMS = ("visibility", "point_count")
+TERMS = ("visibility", "point_count", "empty_frames")
+THRESHOLDS = {"visibility_min", "roi_points_min", "empty_frames_max"}
 
 
 # Policy and context
@@ -34,7 +35,7 @@ class Policy:
     reference_frames: int
     visibility_top_k: int
     spread_floor: float
-    thresholds: dict[str, float]  # visibility_min, roi_points_min
+    thresholds: dict[str, float]  # visibility_min, roi_points_min, empty_frames_max
 
 
 def load_policy(root: Path = REPO) -> Policy:
@@ -42,8 +43,8 @@ def load_policy(root: Path = REPO) -> Policy:
     q = OmegaConf.to_container(OmegaConf.load(root / "config/quality.yaml"))
     windowing = OmegaConf.to_container(OmegaConf.load(root / "config/data.yaml"))["windowing"]
     thresholds = {k: float(v) for k, v in q["thresholds"].items()}
-    if set(thresholds) != {"visibility_min", "roi_points_min"}:
-        raise ValueError(f"thresholds must be visibility_min and roi_points_min, got {sorted(thresholds)}")
+    if set(thresholds) != THRESHOLDS:
+        raise ValueError(f"thresholds must be {sorted(THRESHOLDS)}, got {sorted(thresholds)}")
     not_positive = [k for k, v in thresholds.items() if v <= 0]
     if not_positive:
         raise ValueError(f"thresholds must be positive: {not_positive}")
@@ -142,6 +143,11 @@ def shortfall(x: float, minimum: float) -> float:
     return max(0.0, (minimum - x) / minimum) ** 2
 
 
+def excess(x: float, maximum: float) -> float:
+    """0 at or below the maximum, 1 at twice the maximum or more, quadratic in between."""
+    return min(1.0, max(0.0, (x - maximum) / maximum)) ** 2
+
+
 def score(energy: float) -> float:
     """Display score: 100 at zero energy, about 37 at energy 1. Not a probability."""
     return 100.0 * math.exp(-energy)
@@ -217,7 +223,8 @@ class WindowQuality:
     reasons: dict[str, str] = field(default_factory=dict)  # why a penalty is None
     heatmap_score: float | None = None
     pointcloud_score: float | None = None
-    combined_score: float | None = None  # mean of the two energies; None if either is missing
+    pointcloud_energy: float | None = None  # mean of point_count and empty_frames
+    combined_score: float | None = None  # mean of heatmap and point-cloud energy; None if either is missing
     warnings: list[str] = field(default_factory=list)
 
 
@@ -226,6 +233,7 @@ def window_measurements(frames: Sequence[FrameMetrics]) -> dict[str, float | Non
     return {
         "visibility_median": None if any(v is None for v in vis) else float(np.median(vis)),
         "roi_points": sum(f.n_roi for f in frames),
+        "empty_frame_fraction": sum(f.n_roi == 0 for f in frames) / len(frames),
         "ceiling_fraction_max": max(f.ceiling_fraction for f in frames),
         "points_ok": all(f.points_ok for f in frames),
     }
@@ -241,9 +249,11 @@ def window_penalties(m: dict, policy: Policy) -> tuple[dict[str, float | None], 
     else:
         p["visibility"] = shortfall(m["visibility_median"], t["visibility_min"])
     if not m["points_ok"]:
-        p["point_count"], reasons["point_count"] = None, "point_output_missing"
+        for name in ("point_count", "empty_frames"):
+            p[name], reasons[name] = None, "point_output_missing"
     else:
         p["point_count"] = shortfall(m["roi_points"], t["roi_points_min"])
+        p["empty_frames"] = excess(m["empty_frame_fraction"], t["empty_frames_max"])
     return p, reasons
 
 
@@ -262,9 +272,15 @@ def score_window(frames: Sequence[FrameMetrics], policy: Policy) -> WindowQualit
         q.warnings.append("weak change from reference")
     if m["roi_points"] == 0:
         q.warnings.append("no ROI detections")
+    elif m["empty_frame_fraction"] > policy.thresholds["empty_frames_max"]:
+        n_empty = round(m["empty_frame_fraction"] * len(frames))
+        q.warnings.append(f"no ROI points in {n_empty} of {len(frames)} frames")
 
-    e_heat, e_pts = q.penalties["visibility"], q.penalties["point_count"]
+    e_heat = q.penalties["visibility"]
+    point_terms = [q.penalties["point_count"], q.penalties["empty_frames"]]
+    e_pts = None if None in point_terms else sum(point_terms) / len(point_terms)
     q.heatmap_score = None if e_heat is None else score(e_heat)
+    q.pointcloud_energy = e_pts
     q.pointcloud_score = None if e_pts is None else score(e_pts)
     if e_heat is not None and e_pts is not None:
         q.combined_score = score((e_heat + e_pts) / 2)

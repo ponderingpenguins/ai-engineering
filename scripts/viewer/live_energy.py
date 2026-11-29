@@ -52,7 +52,9 @@ def status_lines(w, monitor, reference_frames):
         m = w.measurements
         lines.append(f"heatmap {fmt(w.heatmap_score)} | points {fmt(w.pointcloud_score)} | "
                      f"combined {fmt(w.combined_score)}")
-        lines.append(f"visibility {fmt(m['visibility_median'], 1)} | ROI points {m['roi_points']}")
+        n_empty = round(m["empty_frame_fraction"] * w.frames)
+        lines.append(f"visibility {fmt(m['visibility_median'], 1)} | ROI points {m['roi_points']} | "
+                     f"frames without ROI points {n_empty}/{w.frames}")
         for name, reason in w.reasons.items():
             lines.append(f"no {name} penalty: {reason}")
     lines.extend(f"warning: {text}" for text in w.warnings)

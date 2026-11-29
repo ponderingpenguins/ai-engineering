@@ -1,9 +1,9 @@
 # Recording-quality energy functions (src/vt_radar/quality.py), see docs/energy_viewer_guide.md.
-# Two penalties: visibility (heatmap) and point_count (point cloud). Every scored window is assumed to
+# Three penalties: visibility (heatmap), point_count and empty_frames (point cloud). Every scored window is assumed to
 # contain one person. Thresholds come from scripts/analysis/tune_quality_policy.py on the Config_4
 # recordings (only 13 held-out empty windows): development values, not validated.
 # Window length comes from config/data.yaml (windowing.window_len).
-policy_id: config4-v3  # v3: visibility and point_count only
+policy_id: config4-v4  # v4: adds empty_frames
 roi_range_m: [0.3, 4.85]  # Heatmap ROI over all Doppler bins; also the distance limit for points.
 reference_frames: 150  # Empty frames collected for the empty-room reference, about 30 s at Config_4 (5 fps).
 visibility_top_k: 16  # Cells averaged for the visibility of one frame.
@@ -11,3 +11,4 @@ spread_floor: 1.0  # Smallest reference spread, in raw heatmap units.
 thresholds:
   visibility_min: 8.4  # Median window visibility below this is penalised.
   roi_points_min: 4  # ROI points per 16-frame window below this are penalised.
+  empty_frames_max: 0.5  # Fraction of the 16 frames with no ROI points above this is penalised; 1 at twice this.

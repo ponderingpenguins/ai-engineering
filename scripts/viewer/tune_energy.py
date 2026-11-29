@@ -12,10 +12,10 @@ Keys:
     c       clear the collected windows
     b       collect a new empty-room reference (leave the room first)
 
-Terms, the window measurement each one penalises, and its threshold in config/quality.yaml
-(both are penalised when the measurement is below the threshold):
-    visibility    visibility_median   visibility_min
-    point_count   roi_points          roi_points_min
+Terms, the window measurement each one penalises, and its threshold in config/quality.yaml:
+    visibility    visibility_median      visibility_min     penalised below the threshold
+    point_count   roi_points             roi_points_min     penalised below the threshold
+    empty_frames  empty_frame_fraction   empty_frames_max   penalised above the threshold
 """
 
 import argparse
@@ -43,10 +43,11 @@ from vt_radar.quality import (
     window_penalties,
 )
 
-# term: (window measurement, threshold key)
+# term: (window measurement, threshold key, side of the threshold that is penalised)
 TERMS = {
-    "visibility": ("visibility_median", "visibility_min"),
-    "point_count": ("roi_points", "roi_points_min"),
+    "visibility": ("visibility_median", "visibility_min", "below"),
+    "point_count": ("roi_points", "roi_points_min", "below"),
+    "empty_frames": ("empty_frame_fraction", "empty_frames_max", "above"),
 }
 HISTORY_S = 120.0
 STEP = 1.05
@@ -70,7 +71,7 @@ def main():
     parser.add_argument("--reference", type=Path, help="empty-room reference .npz to load, and to save a new one to")
     args = parser.parse_args()
 
-    measurement, threshold_key = TERMS[args.term]
+    measurement, threshold_key, side = TERMS[args.term]
     cfg_path = args.cfg_file
     if args.replay:
         cfgs = sorted(Path(args.replay).glob("*.cfg"))
@@ -203,7 +204,7 @@ def main():
         current = f"{rows[-1][1]:.3g}" if rows else "n/a"
         status = (f"reference: collecting {collecting}/{policy.reference_frames}" if collecting is not None
                   else f"window {n_frames}/{policy.window_len}")
-        fig.suptitle(f"{args.term}: {measurement} = {current}  (penalty when below the red line)\n"
+        fig.suptitle(f"{args.term}: {measurement} = {current}  (penalty when {side} the red line)\n"
                      f"threshold [up/down, w to save]   {status}   {message or notice}",
                      fontsize=10)
 

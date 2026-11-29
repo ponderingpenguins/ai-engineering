@@ -9,8 +9,9 @@ order, from presence_events.csv), as the live viewer does. The remaining empty f
 Windows are window_len consecutive frames (stride 8) with one occupancy state and no frame gap.
 
 Proposals:
-    visibility_min   95th percentile over held-out empty windows
-    roi_points_min   10th percentile over occupied windows
+    visibility_min     95th percentile over held-out empty windows
+    roi_points_min     10th percentile over occupied windows
+    empty_frames_max   90th percentile over occupied windows
 
 The script prints a report and a YAML block. It does not write config/quality.yaml.
 """
@@ -151,26 +152,30 @@ def main():
         print(f"\nnote: {df.config.nunique()} different cfg contents are pooled")
 
     print("\nmedian per window kind (n = windows):")
-    summary = df.groupby("kind")[["visibility_median", "roi_points"]].median()
+    summary = df.groupby("kind")[["visibility_median", "roi_points", "empty_frame_fraction"]].median()
     summary.insert(0, "n", df.groupby("kind").size())
     print(summary.round(3).to_string())
 
     empty = df[(df.kind == "empty") & df.visibility_median.notna()]
     occupied = df[df.kind.isin(["lying", "not_lying", "unreviewed"])]
     t = policy.thresholds
-    proposals = {"visibility_min": pct(empty.visibility_median, 95), "roi_points_min": pct(occupied.roi_points, 10)}
+    proposals = {"visibility_min": pct(empty.visibility_median, 95), "roi_points_min": pct(occupied.roi_points, 10),
+                 "empty_frames_max": pct(occupied.empty_frame_fraction, 90)}
 
     print(f"\nheld-out empty windows: {len(empty)} from {empty.recording.nunique()} recordings")
     if len(empty) < 20:
         print("warning: fewer than 20 held-out empty windows; the visibility proposal is unreliable")
-    for name, col in (("visibility_min", "visibility_median"), ("roi_points_min", "roi_points")):
+    for name, col in (("visibility_min", "visibility_median"), ("roi_points_min", "roi_points"),
+                      ("empty_frames_max", "empty_frame_fraction")):
         v = proposals[name]
+        ok = (lambda x, thr: x <= thr) if name.endswith("_max") else (lambda x, thr: x >= thr)
+        side = "at or below" if name.endswith("_max") else "at or above"
         print(f"\n{name}: current {t[name]:g}, proposed {'n/a' if v is None else f'{v:.3g}'}")
         for kind, group in df.groupby("kind"):
             vals = group[col].dropna()
             if len(vals):
-                at_proposed = "" if v is None else f", proposed {np.mean(vals >= v):6.1%}"
-                print(f"  {kind:11} at or above: current {np.mean(vals >= t[name]):6.1%}{at_proposed}  (n={len(vals)})")
+                at_proposed = "" if v is None else f", proposed {np.mean(ok(vals, v)):6.1%}"
+                print(f"  {kind:11} {side}: current {np.mean(ok(vals, t[name])):6.1%}{at_proposed}  (n={len(vals)})")
 
     print("\nproposed values for config/quality.yaml (review before you copy):")
     print("thresholds:")

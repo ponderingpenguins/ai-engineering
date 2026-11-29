@@ -34,11 +34,28 @@ def run_window(policy, ctx, ref, heatmap, points):
 
 
 def test_penalties_and_scores():
-    policy = replace(q.load_policy(), thresholds={"visibility_min": 4.0, "roi_points_min": 32})
-    m = {"visibility_median": 3.0, "roi_points": 16, "points_ok": True}
+    policy = replace(q.load_policy(),
+                     thresholds={"visibility_min": 4.0, "roi_points_min": 32, "empty_frames_max": 0.25})
+    m = {"visibility_median": 3.0, "roi_points": 16, "empty_frame_fraction": 0.375, "points_ok": True}
     p, reasons = q.window_penalties(m, policy)
-    assert p == pytest.approx({"visibility": 0.0625, "point_count": 0.25}) and not reasons
+    assert p == pytest.approx({"visibility": 0.0625, "point_count": 0.25, "empty_frames": 0.25}) and not reasons
     assert [round(q.score(e), 2) for e in (0.0625, 0.25, (0.0625 + 0.25) / 2)] == [93.94, 77.88, 85.53]
+
+
+def test_excess_is_zero_up_to_the_maximum_and_saturates_at_twice_it():
+    assert [q.excess(f, 0.5) for f in (0.0, 0.5, 0.75, 1.0)] == [0.0, 0.0, 0.25, 1.0]
+    assert q.excess(1.0, 0.25) == 1.0
+
+
+def test_bursts_of_points_pass_point_count_but_not_empty_frames(policy, ctx):
+    hm = empty_frames(1)[0]
+    burst = [roi_points(10) if i < 2 else np.zeros((0, 7)) for i in range(policy.window_len)]
+    frames = [q.measure_frame(hm, pts, ctx, None, policy, i) for i, pts in enumerate(burst)]
+    w = q.score_window(frames, policy)
+    assert w.measurements["roi_points"] == 20 and w.penalties["point_count"] == 0
+    assert w.measurements["empty_frame_fraction"] == 14 / 16 and w.penalties["empty_frames"] > 0
+    assert w.pointcloud_score < 100
+    assert any("no ROI points in 14 of 16 frames" in text for text in w.warnings)
 
 
 def test_person_raises_visibility_and_background_does_not(policy, ctx):
@@ -75,7 +92,8 @@ def test_missing_reference_leaves_heatmap_unscored_but_points_scored(policy, ctx
 
 def test_point_starvation(policy, ctx):
     w = run_window(policy, ctx, None, empty_frames(1)[0], np.zeros((0, 7)))
-    assert w.penalties["point_count"] == 1
+    assert w.penalties["point_count"] == w.penalties["empty_frames"] == 1
+    assert w.pointcloud_energy == 1
     assert "no ROI detections" in w.warnings
 
 
@@ -90,6 +108,7 @@ def test_declared_but_undecoded_points_are_not_an_empty_cloud(policy, ctx):
                               declared_points=4) for i in range(policy.window_len)]
     w = q.score_window(frames, policy)
     assert w.penalties["point_count"] is None and w.reasons["point_count"] == "point_output_missing"
+    assert w.penalties["empty_frames"] is None and w.pointcloud_score is None
 
 
 def test_reference_from_other_config_is_refused(policy, ctx, tmp_path):

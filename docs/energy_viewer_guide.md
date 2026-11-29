@@ -1,6 +1,6 @@
 # Energy viewer: user guide
 
-The energy viewer shows the quality of the radar data while you record. It calculates one penalty (0 = no problem, 1 = bad) for the heatmap and one for the point cloud, and turns them into scores (100 = no problem). For the theory, see [energy_research_1.md](energy_research_1.md).
+The energy viewer shows the quality of the radar data while you record. It calculates one penalty (0 = no problem, 1 = bad) for the heatmap and two for the point cloud, and turns them into scores (100 = no problem). For the theory, see [energy_research_1.md](energy_research_1.md).
 
 ## Start the viewer
 
@@ -48,8 +48,11 @@ uv run python scripts/viewer/live_energy.py --replay data/raw/floor_posture_data
 |---|---|---|
 | `visibility` | Median over the window of the mean of the 16 largest Z values in the ROI | The heatmap does not change enough from the empty room. |
 | `point_count` | Number of points in the ROI, summed over the 16 frames | Too few points for PointNet. |
+| `empty_frames` | Fraction of the 16 frames with no point in the ROI | The points come in bursts: most frames have none, even when `point_count` is high enough. |
 
-Both penalties are `((threshold − measurement) / threshold)²` below the threshold and 0 at or above it. Each score is `100 · exp(−penalty)`. The heatmap score uses `visibility`, the point-cloud score uses `point_count`, and the combined score uses the mean of the two penalties. The combined score is missing when either penalty is missing.
+`visibility` and `point_count` are `((threshold − measurement) / threshold)²` below the threshold and 0 at or above it. `empty_frames` is `((measurement − threshold) / threshold)²` above the threshold, 0 at or below it, and 1 at twice the threshold or more.
+
+Each score is `100 · exp(−energy)`. The heatmap energy is the `visibility` penalty. The point-cloud energy is the mean of `point_count` and `empty_frames`. The combined score uses the mean of the heatmap and point-cloud energies. A score is missing when one of its penalties is missing.
 
 ## Rules
 
@@ -78,7 +81,7 @@ To tune one term at a time, use the tuner instead of the full viewer:
 uv run python scripts/viewer/tune_energy.py --term visibility --reference data/quality/room1_reference.npz
 ```
 
-`--term` is `visibility` or `point_count`. `visibility` needs an empty-room reference.
+`--term` is `visibility`, `point_count` or `empty_frames`. `visibility` needs an empty-room reference.
 
 1. Record the situations you care about: a person lying in different places, at different distances, partly hidden. Each full 16-frame window becomes one dot.
 2. The top plot shows the term's window measurement and the threshold as a red line. The bottom left shows the penalty of each window. The histogram shows the distribution of all windows and how many of them the threshold penalises.
@@ -101,7 +104,7 @@ This is a first, deliberately small version of the design in [energy_research_1.
 
 - An empty-room reference (per-cell median and spread) that is refused if it was made under a different configuration (§8).
 - One heatmap penalty, `visibility`: how far the strongest ROI cells rise above the empty room (§10).
-- One point-cloud penalty, `point_count`: ROI points in the window (§12).
+- Two point-cloud penalties (§12): `point_count`, the ROI points in the window, and `empty_frames`, the fraction of frames with no ROI points.
 - Scores, and a combined score that is missing instead of re-weighted when a penalty is missing (§15).
 - A rolling window over the last 16 valid frames; lost or invalid frames are skipped.
 - A warning when heatmap cells reach the `uint16` ceiling, and when the header declares points that were not decoded.
@@ -117,10 +120,10 @@ This is a first, deliberately small version of the design in [energy_research_1.
 | Timestamp checks, device reset/wrap detection, frame-loss rate, gap-free windows | §9 | Lost frames are skipped, not detected or counted |
 | Telling disabled point output apart from an empty cloud | §9 | Only "header declares more points than were decoded" |
 | Point ROI in room coordinates; outside-region fraction | §3.4, §12 | Points are kept if their distance from the radar is inside the ROI range |
-| Other point-cloud terms: frames without ROI points, point SNR, points above the 128-point limit | §12 | `point_count` only |
+| Other point-cloud terms: point SNR, points above the 128-point limit | §12 | `point_count` and `empty_frames` only |
 | ADC saturation and hardware monitors | §13 | A warning when heatmap cells reach the `uint16` ceiling |
 | Structure measures (gradient, entropy, Gini, contrast) and changed-cell fraction | §10, §11 | `visibility` only |
-| Weighted combinations and scoring profiles | §15 | Two penalties, combined by a plain mean |
+| Weighted combinations and scoring profiles | §15 | Plain means: of the two point penalties, then of the heatmap and point-cloud energies |
 | Background drift and temperature | §14 | Collect a new reference by hand |
 | Choosing CFAR, gain or clutter settings | §17, §20 | The configuration stays fixed |
 | Showing that better scores mean better lying recognition | §18 | Not tested |
@@ -128,5 +131,6 @@ This is a first, deliberately small version of the design in [energy_research_1.
 ### Known limitations
 
 - **The thresholds are development values.** `visibility_min` comes from only 13 held-out empty windows, from recordings that were not split by person. Tuning with `tune_energy.py` uses unlabelled windows and your judgement.
-- **`point_count` cannot tell a person from an empty room.** In the old recordings, empty-room windows had a median of 17 ROI points, more than the 4-point threshold. This is acceptable only because a person is assumed to be present.
+- **`point_count` and `empty_frames` cannot tell a person from an empty room.** In the old recordings, empty-room windows had a median of 17 ROI points (threshold 4) and 44 % frames without ROI points (threshold 50 %). This is acceptable only because a person is assumed to be present.
+- **`empty_frames_max` is a starting value.** At 0.5, lying windows in the 2311 recordings have a median of 25 % empty frames and a 90th percentile of 63 %. In the clutter-removal recording (`Config_4__Artem_reduceClutter`) the median is 75 %.
 - **Visibility shows presence, not posture.** A person lying still can give a weaker change than a person moving, and a good score does not mean the classifier will see the posture.
