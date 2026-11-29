@@ -39,7 +39,7 @@ def hyperparameter_names(cfg: RunConfig) -> list[str]:
     names = [f"model.{section}.{f.name}" for section in ("arch", "augment")
              for f in fields(getattr(cfg.model, section))]
     names += [f"training.{f.name}" for f in fields(cfg.training)
-              if f.name not in ("validation", "oversample_ratio")]
+              if f.name != "validation"]
     return names
 
 

@@ -237,8 +237,10 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
 
     tiny_dataset(tmp_path / "baked", pointcloud=True)
     cfg = pointnet_cfg(tmp_path)
+    cfg.training.oversample_ratio = 1.0
     cfg.tune.grid = [
-        {"model.arch.width": 8, "model.augment.jitter": 0.02, "training.lr": 0.002, "training.class_weights": False},
+        {"model.arch.width": 8, "model.augment.jitter": 0.02, "training.lr": 0.002, "training.class_weights": False,
+         "training.oversample_ratio": None},
         {"model.arch.width": 16, "model.augment.jitter": 0.04, "training.lr": 0.004, "training.class_weights": True},
     ]
     seen = []
@@ -247,7 +249,7 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
     def record(model, x, y, **kwargs):
         training, augment = kwargs["training"], kwargs["augment"]
         seen.append((model.width, augment.jitter, training.lr, training.class_weights,
-                     training.epochs, kwargs["seed"], kwargs["val"], kwargs["val_weight_labels"]))
+                     training.epochs, kwargs["seed"], kwargs["val"], kwargs["val_weight_labels"], len(y)))
         return fit_torch(model, x, y, **kwargs)
 
     monkeypatch.setattr(fitting, "fit_torch", record)
@@ -257,6 +259,7 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
     refits = [row for row in seen if row[6] is None]
     assert {row[:6] for row in inner} == {(8, 0.02, 0.002, False, 1, 7), (16, 0.04, 0.004, True, 1, 7)}
     assert all(len(row[7]) == 2 * len(row[6][1]) for row in inner)  # pooled training-person labels
+    assert all(row[8] == len(row[6][1]) if row[0] == 8 else row[8] > len(row[6][1]) for row in inner)
     assert len(refits) == 2
     out = next((tmp_path / "results").iterdir())
     assert load_tuned(tmp_path / "tuned.yaml") == load_tuned(out / "tuned.yaml")
@@ -266,6 +269,7 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
                            setting["training.lr"], setting["training.class_weights"], fold.tuning.epochs, 7)
         restored, _ = BaseModel.load(out / fold.checkpoint)
         assert restored.width == setting["model.arch.width"]
+        assert fold.n_train_after_resampling == (fold.n_train if restored.width == 8 else 12)
 
 
 def test_final_fits_all_windows_saves_tuned_metadata_and_bypasses_cv(tmp_path, monkeypatch):
@@ -276,8 +280,7 @@ def test_final_fits_all_windows_saves_tuned_metadata_and_bypasses_cv(tmp_path, m
     tiny_dataset(tmp_path / "baked", pointcloud=True)
     cfg = pointnet_cfg(tmp_path)
     cfg.cv.folds = 99  # irrelevant to final training
-    cfg.training.oversample_ratio = 1.0
-    best = BestSetting({"model.arch.width": 16, "training.lr": 0.002}, 2, 1, 1, 0.5)
+    best = BestSetting({"model.arch.width": 16, "training.lr": 0.002, "training.oversample_ratio": 1.0}, 2, 1, 1, 0.5)
     save_tuned(tmp_path / "tuned.yaml", best, "pointnet", cfg.windowing.signature())
     monkeypatch.setattr(cv.CrossValidator, "cross_validate", lambda *a: pytest.fail("final training must bypass CV"))
     monkeypatch.setattr(splitting.GroupKFoldSplitter, "split", lambda *a: pytest.fail("must not split people"))

@@ -16,7 +16,6 @@ import numpy as np
 from datasets import Dataset, load_from_disk
 
 from data.preprocess import preprocess_dataset
-from data.resample import RandomOversampler
 from data.windowing import build_windows, window_timing
 from models.factory import MODEL_CLASSES, build_model
 from config.training import RunConfig
@@ -55,7 +54,6 @@ class _PreparedData:
     y: np.ndarray
     groups: np.ndarray
     windowing: dict[str, Any]
-    resampler: RandomOversampler | None
     config: dict[str, Any]
     stamp: str
 
@@ -68,7 +66,6 @@ def _prepare_data(cfg: RunConfig, root: Path) -> _PreparedData:
     ds = preprocess_dataset(cast(Dataset, load_from_disk(str(path))), cfg.selection, cfg.denoising)
 
     windowing = cfg.windowing.signature()
-    resampler = None if cfg.training.oversample_ratio is None else RandomOversampler(cfg.training.oversample_ratio, cfg.seed)
     input_type = MODEL_CLASSES[cfg.model.name].input_type
     x, y, groups, coverage = build_windows(
         ds, cfg.windowing, input_type, max_per_person=cfg.cv.max_windows_per_person, seed=cfg.seed,
@@ -84,7 +81,7 @@ def _prepare_data(cfg: RunConfig, root: Path) -> _PreparedData:
               "recordings_used": coverage.recordings_used, "recordings_unlabelled": coverage.recordings_unlabelled,
               "window_coverage": asdict(coverage)}
     stamp = f"{datetime.now():%Y%m%d-%H%M%S}_{cfg.model.name}"
-    return _PreparedData(x, y, groups, windowing, resampler, config, stamp)
+    return _PreparedData(x, y, groups, windowing, config, stamp)
 
 
 def _cross_validator(cfg: RunConfig, root: Path, data: _PreparedData,
@@ -94,7 +91,7 @@ def _cross_validator(cfg: RunConfig, root: Path, data: _PreparedData,
     splitter.n_splits(data.groups)
     return CrossValidator(
         lambda: build_model(cfg.model), splitter=splitter, out_dir=root / cfg.out_dir / data.stamp,
-        windowing=data.windowing, seed=cfg.seed, resampler=data.resampler, validate=cfg.training.validation,
+        windowing=data.windowing, seed=cfg.seed, validate=cfg.training.validation,
         tuner=tuner, config=data.config, training=cfg.training, augment=build_augment(cfg.model),
     )
 
@@ -121,7 +118,7 @@ def run_tune(cfg: RunConfig, root: Path) -> RunResults:
         return FitConfig(build_model(candidate.model), candidate.training,
                          build_augment(candidate.model), candidate.seed)
 
-    tuner = Tuner(make_candidate, cfg.tune.grid, data.resampler)
+    tuner = Tuner(make_candidate, cfg.tune.grid)
     results = _cross_validator(cfg, root, data, tuner).cross_validate(data.x, data.y, data.groups)
     if results.tuned is not None:
         for target in (root / cfg.tune.best_path, root / cfg.out_dir / data.stamp / "tuned.yaml"):
@@ -141,7 +138,7 @@ def run_train_final(cfg: RunConfig, root: Path) -> FinalResult:
     data = _prepare_data(cfg, root)
     model = build_model(cfg.model)
     fit = fit_fold(model, data.x, data.y, np.arange(len(data.y)), training=cfg.training,
-                   augment=build_augment(cfg.model), seed=cfg.seed, resampler=data.resampler)
+                   augment=build_augment(cfg.model), seed=cfg.seed)
     final = FinalResult(config={**data.config, "tuned": tuned}, n_windows=len(data.y),
                         n_train_after_resampling=len(fit.train_idx),
                         train_classes=dict(Counter(data.y[fit.train_idx].tolist())),

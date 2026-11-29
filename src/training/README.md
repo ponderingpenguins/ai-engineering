@@ -45,7 +45,7 @@ flowchart TD
 
 ### 1. Shared Data Preparation (`pipelines.py`)
 
-`_prepare_data(cfg, root)` loads `paths.baked_dir`, runs `preprocess_dataset()`, builds windows for `MODEL_CLASSES[cfg.model.name].input_type`, computes empirical window duration via `window_timing()`, instantiates `RandomOversampler` when `training.oversample_ratio` is set, and captures the full configuration and `WindowCoverage` counts for `results.json`.
+`_prepare_data(cfg, root)` loads `paths.baked_dir`, runs `preprocess_dataset()`, builds windows for `MODEL_CLASSES[cfg.model.name].input_type`, computes empirical window duration via `window_timing()`, and captures the full configuration and `WindowCoverage` counts for `results.json`. Each fit creates its training-only oversampler from its own settings and seed.
 
 
 
@@ -86,7 +86,7 @@ Inside `fit_torch()`:
 
 ### 4. Nested LOPO Tuning and Voting (`tuning.py`)
 
-`run_tune()` validates every grid key and value against `hyperparameter_names(cfg)` (all fields of `model.arch`, `model.augment`, and `training` except `validation` and `oversample_ratio`; `baseline` is rejected) before loading data.
+`run_tune()` validates every grid key and value against `hyperparameter_names(cfg)` (all fields of `model.arch`, `model.augment`, and `training` except `validation`; `baseline` is rejected) before loading data.
 
 Inside each outer fold:
 
