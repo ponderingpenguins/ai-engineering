@@ -21,6 +21,7 @@ from data.preprocess import preprocess_dataset
 from data.windowing import build_windows, window_timing
 from evaluation.records import FinalResult, RunResults
 from models.factory import MODEL_CLASSES, build_model
+from models.model import pick_device
 from training.cross_validation import CrossValidator
 from training.fitting import FitConfig, build_augment, fit_fold
 from training.pointnet_search import PointNetSearch, SearchSpace
@@ -143,6 +144,8 @@ def run_tune(cfg: RunConfig, root: Path) -> RunResults:
         raise ValueError("tune.strategy must be grid or sobol")
     elif not settings:
         raise ValueError("tune requires a non-empty tune.grid")
+    if cfg.tune.workers < 1 or (cfg.tune.workers > 1 and pick_device().type != "cpu"):
+        raise ValueError("tune.workers must be positive and parallel tuning requires CPU execution")
     validate_grid(settings, hyperparameter_names(cfg))
     make_candidate = _CandidateFactory(cfg)
 
@@ -155,7 +158,7 @@ def run_tune(cfg: RunConfig, root: Path) -> RunResults:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "candidates.json").write_text(json.dumps(settings, indent=2))
 
-    tuner = Tuner(make_candidate, settings, search=search)
+    tuner = Tuner(make_candidate, settings, search=search, workers=cfg.tune.workers)
     results = _cross_validator(cfg, root, data, tuner).cross_validate(data.x, data.y, data.groups)
     if results.tuned is not None:
         for target in (root / cfg.tune.best_path, root / cfg.out_dir / data.stamp / "tuned.yaml"):

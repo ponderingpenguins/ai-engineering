@@ -272,7 +272,8 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
         assert fold.n_train_after_resampling == (fold.n_train if restored.width == 8 else 12)
 
 
-def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path):
+@pytest.mark.parametrize("workers", [1, 2])
+def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, workers):
     tiny_dataset(tmp_path / "baked", pointcloud=True)
     relative = Path("config/search/pointnet.yaml")
     source = Path(__file__).resolve().parents[2] / relative
@@ -282,6 +283,7 @@ def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path):
     cfg = pointnet_cfg(tmp_path)
     cfg.cv.folds = None
     cfg.tune.strategy = "sobol"
+    cfg.tune.workers = workers
     cfg.tune.samples = 10
     cfg.tune.refine_top = 1
     cfg.tune.refine_per_candidate = 2

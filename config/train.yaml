@@ -19,6 +19,7 @@ tune:
   grid: []  # Candidate overrides, e.g. [{model.arch.hidden: 64, training.lr: 0.0003}].
   best_path: results/tuned.yaml  # tune writes the winner here, train-final reads it in.
   strategy: grid
+  workers: 1
   samples: 4096
   sampler_seed: 34404
   refine_top: 32

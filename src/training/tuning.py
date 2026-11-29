@@ -9,8 +9,10 @@ import logging
 import math
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, fields
 from functools import partial
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any, cast
 
@@ -139,6 +141,19 @@ class _CandidateEvaluator:
                          dict(Counter(predictions.tolist())))
 
 
+_worker_evaluator: _CandidateEvaluator | None = None
+
+
+def _init_worker(evaluator: _CandidateEvaluator) -> None:
+    global _worker_evaluator
+    _worker_evaluator = evaluator
+
+
+def _evaluate_in_worker(job: FitJob) -> Candidate:
+    assert _worker_evaluator is not None
+    return _worker_evaluator(job)
+
+
 @dataclass
 class Tuner:
     """Compare settings on inner person-wise folds and build the chosen refit model."""
@@ -147,6 +162,7 @@ class Tuner:
     grid: list[Setting]
     resampler: RandomOversampler | None = None  # Repeat inner training windows only.
     search: PointNetSearch | None = None
+    workers: int = 1
 
     def __post_init__(self) -> None:
         """Reject an empty candidate grid before starting any training."""
@@ -175,7 +191,14 @@ class Tuner:
         train_groups = groups[train]
         inner = inner_splits(np.arange(len(train)), train_groups)
         evaluator = _CandidateEvaluator(self.make_candidate, x[train], y[train], train_groups, classes, inner, self.resampler)
-        return self._search(partial(map, evaluator))
+        if self.workers == 1:
+            return self._search(partial(map, evaluator))
+        pool = ProcessPoolExecutor(max_workers=self.workers, mp_context=get_context("spawn"),
+                                   initializer=_init_worker, initargs=(evaluator,))
+        try:
+            return self._search(partial(pool.map, _evaluate_in_worker))
+        finally:
+            pool.shutdown(cancel_futures=True)
 
     def _search(self, evaluate: Callable[[Iterable[FitJob]], Iterable[Candidate]]) -> Tuning:
         candidates = []

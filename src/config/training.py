@@ -39,6 +39,7 @@ class TuneConfig:
     grid: list[dict[str, Any]] = field(default_factory=list)
     best_path: str = "results/tuned.yaml"
     strategy: str = "grid"
+    workers: int = 1
     samples: int = 4096
     sampler_seed: int = 34404
     refine_top: int = 32
