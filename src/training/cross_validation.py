@@ -19,7 +19,7 @@ from data.resample import RandomOversampler
 from models.model import BaseModel
 from config.training import TrainingConfig
 from training.fitting import BatchAugment, FitConfig, fit_fold
-from evaluation.metrics import accuracy, fmt, macro_f1, per_class, scores
+from evaluation.metrics import accuracy, fmt, macro_f1, micro_f1, per_class, scores, weighted_f1
 from evaluation.records import FoldResult, Pooled, RunResults
 from evaluation.report import write_report
 from training.splitting import GroupKFoldSplitter, validation_split
@@ -36,7 +36,9 @@ class CrossValidator:
 
     make_model: Callable[[], BaseModel]  # Create a fresh model for each untuned fold.
     splitter: GroupKFoldSplitter = field(default_factory=GroupKFoldSplitter)
-    metrics: dict[str, Metric] = field(default_factory=lambda: {"accuracy": accuracy, "macro_f1": macro_f1})
+    metrics: dict[str, Metric] = field(default_factory=lambda: {
+        "accuracy": accuracy, "micro_f1": micro_f1, "macro_f1": macro_f1, "weighted_f1": weighted_f1,
+    })
     out_dir: Path | None = None  # Optional destination for results, checkpoints and reports.
     config: dict[str, Any] | None = None  # Run settings saved with the results.
     windowing: dict[str, Any] | None = None  # Window signature stored in each checkpoint.

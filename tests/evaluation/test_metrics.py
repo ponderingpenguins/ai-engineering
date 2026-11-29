@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from evaluation.metrics import accuracy, macro_f1, per_class, scores
+from evaluation.metrics import accuracy, macro_f1, micro_f1, per_class, scores, weighted_f1
 
 CLASSES = ["lying", "not_lying"]
 
@@ -16,7 +16,9 @@ def test_majority_only_model_scores_half():
     true = np.array(["lying"] + ["not_lying"] * 99)
     pred = np.array(["not_lying"] * 100)
     assert accuracy(true, pred) == pytest.approx(0.99)
+    assert micro_f1(true, pred, CLASSES) == pytest.approx(0.99)
     assert macro_f1(true, pred, CLASSES) == pytest.approx(0.4975, abs=1e-3)
+    assert weighted_f1(true, pred, CLASSES) == pytest.approx(0.99 * 198 / 199)
     assert per_class(true, pred, CLASSES)["lying"]["recall"] == 0.0
 
 
@@ -43,6 +45,13 @@ def test_fixed_class_set_is_used_even_if_a_class_never_occurs():
 
 def test_macro_f1_undefined_when_nothing_is_defined():
     assert macro_f1(np.array([]), np.array([]), CLASSES) is None
+
+
+def test_micro_f1_pools_only_the_requested_labels():
+    true = ["lying", "not_lying", "not_lying", "not_lying"]
+    pred = ["lying", "lying", "not_lying", "not_lying"]
+    assert micro_f1(true, pred, ["lying"]) == pytest.approx(2 / 3)
+    assert accuracy(true, pred) == 0.75
 
 
 def test_classes_default_to_union_of_true_and_predicted():

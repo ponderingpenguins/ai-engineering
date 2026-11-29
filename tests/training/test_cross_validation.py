@@ -118,8 +118,14 @@ def test_trainer_writes_checkpoints_results_and_report(tmp_path):
         assert windowing == WINDOWING
     stored = json.loads((out / "results.json").read_text())
     assert stored["pooled"]["n"] == len(y)
+    for metrics in [stored["pooled"]["metrics"], *(fold["metrics"] for fold in stored["folds"]),
+                    *stored["per_person"].values()]:
+        assert metrics["micro_f1"] == pytest.approx(2 / 3)
+        assert metrics["macro_f1"] == pytest.approx(0.4)
+        assert metrics["weighted_f1"] == pytest.approx(8 / 15)
     assert RunResults.from_dict(stored).to_dict() == stored  # the file round-trips through the records
     report = (out / "report.md").read_text()
+    assert report.count("| Micro F1 | Macro F1 | Weighted F1 |") == 3
     assert "## Per fold" in report and "## Pooled results" in report and "Recall lying" in report
     assert "does not train iteratively" in report  # the baseline has no loss curves
 

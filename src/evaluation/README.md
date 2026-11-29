@@ -28,9 +28,11 @@ Every metric accepts an explicit, dataset-wide `classes` sequence so folds that 
 
 When a denominator is $`0`$, the function returns `None` (`fmt()` formats `None` as `"N/A"`). If a class has $`n_c = 0`$ and $`\hat{n}_c > 0`$, then $`\text{TP}_c = 0`$ and $`F_{1,c} = 0`$.
 
-- **`macro_f1`:** Mean of $`F_{1,c}`$ over all classes where $`F_{1,c}`$ is not `None`.
+- **`micro_f1`:** F1 computed after pooling the class counts. It equals accuracy for single-label classification when all labels are included.
+- **`macro_f1`:** Mean of $`F_{1,c}`$ over all classes where $`F_{1,c}`$ is defined.
+- **`weighted_f1`:** Mean class F1 weighted by the number of true examples in each class.
 - **`accuracy`:** Fraction of exact label matches.
-- **Aggregation levels:** `CrossValidator` scores each fold individually (`FoldResult`), concatenates all held-out predictions across folds for the headline score (`Pooled`), and breaks down per-participant accuracy, macro-$`F_1`$, precision, recall, and support (`per_person`).
+- **Aggregation levels:** `CrossValidator` reports all three F1 averages for each held-out fold, for the pooled predictions, and for each participant.
 
 
 
