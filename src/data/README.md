@@ -83,7 +83,7 @@ Unlabelled frames stay intact on disk. After editing any CSV in `data/annotation
 Applied only to training folds inside `src/training/fitting.py`. When two enabled transforms belong to the same `CONFLICTS` group, each window executes exactly one of them chosen uniformly at random.
 
 - **`HeatmapAugment`** (sized for Config 4, $`0.0237\,\text{m}`$ per range bin):
-  1. `time_reverse`: reverses the time axis with probability $`0.5`$.
+  1. `time_reverse`: reverses only the time axis with probability $`0.5`$ (an order regularizer). Alternatively, `doppler_reverse` reverses time **and** Doppler sign together with probability $`0.5`$. The latter uses $`k \mapsto (-k) \bmod D`$ for unshifted FFT bins and requires `any_lying` with collapsed binary labels.
   2. `range_shift_bins` / `floor_jitter` *(conflict group)*: fractional linear shift along range filled with the per-Doppler median noise floor, or an 8-knot smooth baseline added in raw heatmap space before re-applying $`\log(1 + \cdot)`$.
   3. `noise`: Gaussian noise scaled by the training heatmap standard deviation (`set_input_std`).
 - **`PointAugment`** (sensor frame: $`y`$ is boresight distance to the floor, $`x\text{-}z`$ is the floor plane):
@@ -95,7 +95,9 @@ Applied only to training folds inside `src/training/fitting.py`. When two enable
      ```
 
   3. `snr_jitter_db` (per-window Gaussian dB offset) and `ghost_points` (Poisson false alarms placed in empty padding slots within a $`60^\circ`$ boresight cone).
-  4. `apply_with_count()` records the pre-drop point count `n_points`, then applies `point_drop` and Gaussian `jitter` scaled by the training per-feature standard deviation.
+  4. `localization_range_std_m` and `localization_angle_std_deg` perturb the **measured** range and two local angular directions independently for each point. A tangent basis and sphere exponential map avoid coordinate poles. Cross-range standard deviation is approximately `range * angle_std_in_radians`. This extends the polar-noise idea in [MGSF section 3.6](https://www.mdpi.com/1424-8220/26/15/4714) to 3D; it does not reproduce that paper's particular 2D parameterization. SNR and Doppler are unchanged because measurement error is not target relocation. Non-positive radii and measurements beyond 4.85 m become padding. This is a first-order measurement model, not a simulation of detection probability or multipath.
+  5. `doppler_reverse` negates valid points' Doppler and maps relative time to `1-t` with probability `0.5` per window. Position, SNR and padding stay unchanged. It needs `any_lying` with collapsed binary labels; it does not model a reversed fall's dynamics.
+  6. `apply_with_count()` records `n_points` after geometry, ghost insertion and localization cutoff, before `point_drop` and Gaussian `jitter` scaled by the training per-feature standard deviation.
 - **`RandomOversampler`:** Keeps every original training window and appends random draws (with replacement) for each class smaller than $`\text{round}(\text{ratio} \cdot \max_c n_c)`$.
 
 
@@ -122,6 +124,15 @@ x, y, groups, coverage = build_windows(ds, cfg.windowing, input_type="heatmap")
 ```
 
 For raw schema details and dataset quirks, see [docs/data_notes/baked-dataset.md](../../docs/data_notes/baked-dataset.md).
+
+Examples for isolated augmentation experiments (the strengths below are illustrative, not calibrated):
+
+```bash
+python main.py cv model=rnn model.augment.noise=0 model.augment.doppler_reverse=true
+python main.py cv model=pointnet model.augment.jitter=0 model.augment.point_drop=0 model.augment.localization_range_std_m=0.02 model.augment.localization_angle_std_deg=1
+```
+
+All new transforms are disabled by default and run only on training batches. Validation/test inputs remain unaugmented. Use the same person splits and fitting settings when comparing each transform with no augmentation; inspect altered windows before selecting strengths.
 
 
 
