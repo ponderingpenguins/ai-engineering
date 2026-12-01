@@ -14,3 +14,6 @@ augment:
   mirror: false  # Flip x with probability 0.5, which requires collapse_lying=true.
   ghost_points: 0.0  # Mean Poisson count of false alarms added to empty slots.
   snr_jitter_db: 0.0  # Standard deviation in dB of one Gaussian SNR offset per window.
+  doppler_reverse: false  # Reverse radial velocity AND relative time with probability 0.5.
+  localization_range_std_m: 0.0  # Radial measurement-error standard deviation in metres.
+  localization_angle_std_deg: 0.0  # Two local angular-error standard deviations in degrees.

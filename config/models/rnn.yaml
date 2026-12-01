@@ -10,3 +10,4 @@ augment:
   range_shift_bins: 0.0  # Maximum absolute range shift in Config_4 bins.
   floor_jitter: 0.0  # Smooth baseline standard deviation in raw heatmap units.
   time_reverse: false  # Reverse with probability 0.5, which requires label_rule=any_lying.
+  doppler_reverse: false  # Reverse time AND Doppler sign with probability 0.5; alternative to time_reverse.

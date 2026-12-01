@@ -4,10 +4,35 @@ Transforms use Config_4 units and run before input standardisation.
 The training loop keeps them out of validation and test batches.
 """
 
+import math
+
 import torch
 import torch.nn.functional as F
 
 RANGE_BIN_M = 0.0237  # Config_4 range-bin spacing in metres; 13 bins is about 0.3 m.
+
+
+def reverse_heatmap_motion(x: torch.Tensor) -> torch.Tensor:
+    """Reverse time and Doppler sign in (B, T, C, R, D) unshifted FFT maps.
+
+    Bin k maps to (-k) modulo D. DC and, for even D, Nyquist stay in place.
+    This is a kinematic reversal; use only with order-independent labels.
+    """
+    bins = (-torch.arange(x.shape[-1], device=x.device)) % x.shape[-1]
+    return x.flip(1).index_select(-1, bins)
+
+
+def reverse_point_motion(x: torch.Tensor) -> torch.Tensor:
+    """Negate radial velocity and map relative time to 1-t on valid points.
+
+    PointNet consumes an unordered set, so rows need not be reordered.
+    Position, SNR and invalid rows are unchanged.
+    """
+    out = x.clone()
+    valid = x[..., 6] > 0.5
+    out[..., 3] = torch.where(valid, -x[..., 3], x[..., 3])
+    out[..., 5] = torch.where(valid, 1 - x[..., 5], x[..., 5])
+    return out
 
 
 def _pick_one_per_group(b: int, enabled: list[str], conflicts: tuple[tuple[str, ...], ...],
@@ -56,6 +81,7 @@ class HeatmapAugment:
         time_reverse: bool = False,
         floor_knots: int = 8,
         noise: float = 0.0,
+        doppler_reverse: bool = False,
     ) -> None:
         """Set transform sizes for Config_4 heatmaps; zero disables a numeric transform.
 
@@ -67,6 +93,8 @@ class HeatmapAugment:
                 pipeline permits this only with the any_lying label rule.
             floor_knots: Number of random baseline values interpolated along range.
             noise: Gaussian noise standard deviation relative to the training input scale.
+            doppler_reverse: Reverse time and Doppler sign together with probability
+                0.5. Alternative to time_reverse; needs order-independent labels.
 
         Raises:
             ValueError: If a size is negative or floor_knots is below two.
@@ -75,11 +103,14 @@ class HeatmapAugment:
             raise ValueError("augmentation sizes must not be negative")
         if floor_knots < 2:
             raise ValueError("floor_knots must be at least 2")
+        if time_reverse and doppler_reverse:
+            raise ValueError("time_reverse and doppler_reverse are alternatives")
         self.range_shift_bins = range_shift_bins
         self.floor_jitter = floor_jitter
         self.time_reverse = time_reverse
         self.floor_knots = floor_knots
         self.noise = noise
+        self.doppler_reverse = doppler_reverse
         self._input_std = torch.ones(1)
 
     def set_input_std(self, std: torch.Tensor) -> None:
@@ -89,7 +120,8 @@ class HeatmapAugment:
     @property
     def active(self) -> bool:
         """Whether at least one transform is enabled."""
-        return bool(self.range_shift_bins or self.floor_jitter or self.time_reverse or self.noise)
+        return bool(self.range_shift_bins or self.floor_jitter or self.time_reverse or self.noise
+                    or self.doppler_reverse)
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
         """Apply enabled transforms to a heatmap batch without editing the input in place.
@@ -104,6 +136,9 @@ class HeatmapAugment:
         run = _pick_one_per_group(len(x), enabled, self.CONFLICTS, x.device)
         if self.time_reverse:
             x = self._reverse(x)
+        if self.doppler_reverse:
+            flip = (torch.rand(len(x), device=x.device) < 0.5).view(-1, 1, 1, 1, 1)
+            x = torch.where(flip, reverse_heatmap_motion(x), x)
         if self.range_shift_bins:
             x = self._shift(x, run["range_shift_bins"])
         if self.floor_jitter:
@@ -144,7 +179,6 @@ class HeatmapAugment:
         knots = torch.randn(B, 1, self.floor_knots, device=x.device) * self.floor_jitter * run.view(B, 1, 1)
         baseline = F.interpolate(knots, size=R, mode="linear", align_corners=True).view(B, 1, 1, R, 1)
         return torch.log1p((torch.expm1(x) + baseline).clamp(min=0))
-
 
 
 RANGE_MAX_M = 4.85  # Config_4 range limit in metres; discard points moved beyond it.
@@ -207,6 +241,9 @@ class PointAugment:
         range_max_m: float = RANGE_MAX_M,
         point_drop: float = 0.0,
         jitter: float = 0.0,
+        doppler_reverse: bool = False,
+        localization_range_std_m: float = 0.0,
+        localization_angle_std_deg: float = 0.0,
     ) -> None:
         """Set Config_4 point transforms; zero or False disables a transform.
 
@@ -223,11 +260,19 @@ class PointAugment:
             point_drop: Probability of independently removing each remaining point.
             jitter: Gaussian noise standard deviation for x, y, z, Doppler and SNR,
                 relative to each feature's training scale.
+            doppler_reverse: Reverse radial velocity and relative time together
+                with probability 0.5; requires order-independent labels.
+            localization_range_std_m: Standard deviation of radial measurement
+                error in metres; does not rescale SNR because the target did not move.
+            localization_angle_std_deg: Standard deviation of each of two local
+                angular measurement errors in degrees. Cross-range error grows
+                with distance. This is a 3D tangent-plane model, not global rotation.
 
         Raises:
             ValueError: If a transform size is negative or point_drop is outside [0, 1].
         """
-        if min(shift_m, height_m, yaw_deg, tilt_deg, ghost_points, snr_jitter_db, jitter) < 0:
+        if min(shift_m, height_m, yaw_deg, tilt_deg, ghost_points, snr_jitter_db, jitter,
+               localization_range_std_m, localization_angle_std_deg) < 0:
             raise ValueError("augmentation sizes must not be negative")
         if not 0 <= point_drop <= 1:
             raise ValueError("point_drop must be in [0, 1]")
@@ -241,6 +286,9 @@ class PointAugment:
         self.range_max_m = range_max_m
         self.point_drop = point_drop
         self.jitter = jitter
+        self.doppler_reverse = doppler_reverse
+        self.localization_range_std_m = localization_range_std_m
+        self.localization_angle_std_deg = localization_angle_std_deg
         self._input_std = torch.ones(5)
 
     def set_input_std(self, std: torch.Tensor) -> None:
@@ -251,7 +299,8 @@ class PointAugment:
     def active(self) -> bool:
         """Whether at least one transform is enabled."""
         return bool(self.shift_m or self.height_m or self.yaw_deg or self.tilt_deg or self.mirror
-                    or self.ghost_points or self.snr_jitter_db or self.point_drop or self.jitter)
+                    or self.ghost_points or self.snr_jitter_db or self.point_drop or self.jitter
+                    or self.doppler_reverse or self.localization_range_std_m or self.localization_angle_std_deg)
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
         """Augment point windows without modifying the input tensor.
@@ -304,6 +353,11 @@ class PointAugment:
         out[..., 6] = valid.to(out.dtype)
         if self.ghost_points:
             out = self._add_ghosts(out, on["ghost_points"])
+        if self.localization_range_std_m or self.localization_angle_std_deg:
+            out = self._localize(out)
+        if self.doppler_reverse:
+            flip = (torch.rand(B, device=x.device) < 0.5).view(B, 1, 1)
+            out = torch.where(flip, reverse_point_motion(out), out)
         valid = out[..., 6] > 0.5
         n_points = valid.sum(dim=1, keepdim=True)
         if self.point_drop:
@@ -313,6 +367,32 @@ class PointAugment:
             noise = (self.jitter * self._input_std.to(out)) * torch.randn_like(out[..., :5])
             out[..., :5] = out[..., :5] + noise * valid.unsqueeze(-1)
         return out, n_points
+
+    def _localize(self, x: torch.Tensor) -> torch.Tensor:
+        """Perturb measured range and direction, leaving Doppler and SNR intact.
+
+        A local orthonormal tangent basis avoids spherical-coordinate poles.
+        The sphere exponential map turns two angular errors into an exact unit
+        direction. Invalid radii are dropped, including those beyond sensor range.
+        """
+        xyz = x[..., :3]
+        radius = xyz.norm(dim=-1, keepdim=True)
+        direction = xyz / radius.clamp_min(1e-6)
+        # The least-aligned Cartesian axis always gives a nondegenerate cross product.
+        reference = F.one_hot(direction.abs().argmin(dim=-1), num_classes=3).to(x)
+        tangent1 = F.normalize(torch.linalg.cross(direction, reference, dim=-1), dim=-1)
+        tangent2 = torch.linalg.cross(direction, tangent1, dim=-1)
+        angular_std = math.radians(self.localization_angle_std_deg)
+        errors = torch.randn(*x.shape[:2], 2, device=x.device, dtype=x.dtype) * angular_std
+        tangent = errors[..., :1] * tangent1 + errors[..., 1:] * tangent2
+        angle = tangent.norm(dim=-1, keepdim=True)
+        new_direction = angle.cos() * direction + torch.sinc(angle / torch.pi) * tangent
+        new_radius = radius + torch.randn_like(radius) * self.localization_range_std_m
+        valid = ((x[..., 6] > 0.5) & (radius[..., 0] > 0)
+                 & (new_radius[..., 0] > 0) & (new_radius[..., 0] <= self.range_max_m))
+        out = x.clone()
+        out[..., :3] = new_radius * new_direction
+        return torch.where(valid.unsqueeze(-1), out, torch.zeros_like(out))
 
     def _add_ghosts(self, x: torch.Tensor, on: torch.Tensor) -> torch.Tensor:
         """Fill available padding slots with low-SNR false alarms at random ranges and times."""

@@ -114,6 +114,8 @@ def check_run_config(cfg: RunConfig) -> None:
     if any(value < 0 for value in aug.values() if not isinstance(value, bool)):
         raise ValueError("model.augment sizes must be non-negative")
     if cfg.model.name == "rnn":
+        if aug["time_reverse"] and aug["doppler_reverse"]:
+            raise ValueError("time_reverse and doppler_reverse are alternatives")
         if cfg.denoising.range_normalise.enabled and aug["floor_jitter"] > 0:
             raise ValueError("model.augment.floor_jitter requires denoising.range_normalise.enabled=false "
                              "because range normalisation removes the floor that jitter varies")
@@ -128,5 +130,8 @@ def check_run_config(cfg: RunConfig) -> None:
             raise ValueError("model.augment.yaw_deg and mirror need windowing.collapse_lying=true")
     else:
         geometric = False
+    if aug.get("doppler_reverse") and (cfg.windowing.label_rule != "any_lying"
+                                       or not cfg.windowing.collapse_lying):
+        raise ValueError("doppler_reverse needs windowing.label_rule=any_lying and windowing.collapse_lying=true")
     if geometric and cfg.selection.sensor_config != "Config_4.cfg":
         raise ValueError("geometric augmentation sizes are for Config_4; set selection.sensor_config=Config_4.cfg")
