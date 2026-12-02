@@ -88,9 +88,27 @@ Inside `fit_torch()`:
 
 `run_tune()` validates candidate keys and values before loading data. Candidates can override `model.arch`, `model.augment`, and every `training` field except `validation`. For PointNet, `tune.strategy=sobol` generates candidates from a joint search space, refines within each outer fold and repeats finalists across seeds.
 
-Each of the top 32 PointNet candidates gets 32 model and optimiser variations and 32 augmentation variations. Sixteen of the model variations also test a neighbouring batch size, class weighting, oversampling, or class weighting and oversampling together, with four variations per change.
+All 16 Sobol coordinates map to discrete choices. Learning rate and positive weight decay each have ten log-spaced levels. There are nine fixed control configurations that are tested before the Sobol candidates. If a Sobol point resolves to an existing configuration, the sampler advances to the next point.
 
-Sobol runs save each fold’s refinement candidates, sampler seed and starting trial IDs in `refinements-fold-XX.json` before fitting those candidates.
+Every value for a setting occupies an equal interval on its Sobol coordinate, including Off. Finite sample counts, deduplication and the fixed controls can shift frequencies in the final candidate list.
+
+| Setting | Default allocation per value |
+|---|---|
+| Learning rate | 1/10 for each of ten levels |
+| Weight decay | 1/11 of draws for each level, including zero |
+| Batch size | 1/4 for each of four sizes |
+| Class weighting | 1/2 off, 1/2 on |
+| Oversampling | 1/4 per option, including Off |
+| Point feature width | 1/7 of draws for each width |
+| Classifier dropout and point feature dropout | 1/6 per option for each setting, including zero |
+| Point removal, point jitter and SNR jitter | 1/5 per option for each setting, including Off |
+| Floor shift, sensor shift and ghost points | 1/4 per option for each setting, including Off |
+| Tilt | 1/3 per option, including Off |
+| Orientation | 1/6 per option across Off, Mirror, and four yaw limits |
+
+Each of the top 32 PointNet candidates gets 32 model and training variations and 32 augmentation variations (a total of 64 per top candidate). The `refinement` section of `config/search/pointnet.yaml` sets the resolution for smaller next steps. Learning rate and positive weight decay use discrete levels from a finer log grid within the local bounds. Ordered choices such as width, dropout and augmentation strength use smaller steps between the midpoints to adjacent phase-one values. Special rules cover switching off or reactivating settings and keep yaw and mirroring mutually exclusive.
+
+Each group starts with round-robin single-setting comparisons where distinct candidates are available. The remaining draws choose pairs of settings uniformly within the group. Value draws are uniform among eligible local alternatives, including Off when it is available. The starting configuration and duplicate redraws determine which choices appear in the final phase-two list. Before scoring the refinements, the run saves each fold's candidates, sampler seed and starting trial IDs in `refinements-fold-XX.json` next to `candidates.json`.
 
 Inside each outer fold:
 

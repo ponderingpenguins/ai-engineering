@@ -316,6 +316,97 @@ def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, workers):
             assert [f.seed for f in candidate.folds] == ([7] * 3 + [8] * 3 if candidate in confirmed else [7] * 3)
 
 
+def test_sobol_initial_allocates_equal_shares_to_each_value():
+    from collections import Counter
+
+    from config.training import TuneConfig
+    from training.pointnet_search import PointNetSearch, SearchSpace
+
+    root = Path(__file__).resolve().parents[2]
+    space = SearchSpace.load(root / "config/search/pointnet.yaml")
+    search = PointNetSearch(TuneConfig(), space)
+    initial = search.initial()
+    sampled = initial[9:]
+    stride = space.refinement.log_subdivisions
+    assert len({tuple(sorted(setting.items())) for setting in initial}) == 4096
+    choices = {
+        "training.lr": space.learning_rate_grid[::stride],
+        "training.weight_decay": (0.0, *space.weight_decay_grid[::stride]),
+        **{f"training.{name}": values for name, values in space.training.items()},
+        "training.oversample_ratio": [None, *space.training["oversample_ratio"]],
+        **{f"model.arch.{name}": values for name, values in space.architecture.items()},
+        **{f"model.augment.{name}": values for name, values in space.augmentation.items()},
+    }
+    assert len(choices) == 16
+    for key, values in choices.items():
+        if key == "model.augment.orientation":
+            counts = Counter("mirror" if row["model.augment.mirror"] else row["model.augment.yaw_deg"]
+                             for row in sampled)
+        else:
+            counts = Counter(row[key] for row in sampled)
+        assert set(counts) == set(values)
+        assert all(count / len(sampled) == pytest.approx(1 / len(values), abs=.002) for count in counts.values()), key
+
+
+def test_sobol_refinement_samples_finer_values_for_every_setting():
+    from config.training import TuneConfig
+    from evaluation.records import Candidate
+    from training.pointnet_search import PointNetSearch, SearchSpace, _model_axes, default_setting
+
+    root = Path(__file__).resolve().parents[2]
+    search = PointNetSearch(TuneConfig(), SearchSpace.load(root / "config/search/pointnet.yaml"))
+    parent = default_setting()
+    variants = search.refine([Candidate(parent, 0.0, 1)])
+    assert len({tuple(sorted(variant.items())) for variant in variants}) == 64
+    assert variants == search.refine([Candidate(parent, 0.0, 1)])
+    assert all(variant[key] == parent[key] for variant in variants[::2]
+               for key in parent if key.startswith("model.augment."))
+    assert all(variant[key] == parent[key] for variant in variants[1::2]
+               for key in parent if not key.startswith("model.augment."))
+    sampled = {key: {variant[key] for variant in variants} for key in parent}
+    orientation = {"model.augment.yaw_deg", "model.augment.mirror"}
+    assert all(values - {parent[key]} for key, values in sampled.items() if key not in orientation)
+    assert any(sampled[key] - {parent[key]} for key in orientation)
+    assert sampled["model.arch.dropout"] <= {.425, .45, .475, .5, .525, .55}
+    assert sampled["model.arch.dropout"] - set(search.space.architecture["dropout"])
+    assert sampled["model.arch.width"] <= {112, 128, 144, 160}
+    assert sampled["training.batch_size"] <= {24, 32, 40, 48}
+    assert sampled["training.oversample_ratio"] <= {None, .5, .55, .6}
+    assert 0 in _model_axes(parent, search.space)["training.weight_decay"].choices
+    assert all(.0005 <= value <= .002 for value in sampled["training.lr"])
+    assert all(.005 <= value <= .02 for value in sampled["training.weight_decay"] if value)
+    stride = search.space.refinement.log_subdivisions
+    rates = sampled["training.lr"] - {parent["training.lr"]}
+    decay = sampled["training.weight_decay"] - {0, parent["training.weight_decay"]}
+    assert rates <= set(search.space.learning_rate_grid)
+    assert decay <= set(search.space.weight_decay_grid)
+    assert rates - set(search.space.learning_rate_grid[::stride])
+    assert decay - set(search.space.weight_decay_grid[::stride])
+    assert sampled["model.augment.ghost_points"] - set(search.space.augmentation["ghost_points"])
+    assert all(not (variant["model.augment.mirror"] and variant["model.augment.yaw_deg"])
+               for variant in variants)
+
+
+def test_sobol_refinement_uses_configured_rules_to_reactivate_weight_decay(tmp_path):
+    from config.training import TuneConfig
+    from evaluation.records import Candidate
+    from training.pointnet_search import PointNetSearch, SearchSpace, default_setting
+
+    root = Path(__file__).resolve().parents[2]
+    source = (root / "config/search/pointnet.yaml").read_text()
+    configured = tmp_path / "pointnet.yaml"
+    configured.write_text(source.replace("log_factor: 2.0", "log_factor: 1.25")
+                          .replace("weight_decay_from_off: [0.000001, 0.00001]",
+                                   "weight_decay_from_off: [0.000002, 0.000004]"))
+    search = PointNetSearch(TuneConfig(), SearchSpace.load(configured))
+    parent = {**default_setting(), "training.weight_decay": 0.0}
+    variants = search.refine([Candidate(parent, 0.0, 1)])
+    active = [variant["training.weight_decay"] for variant in variants if variant["training.weight_decay"]]
+    assert active and all(2e-6 <= value <= 4e-6 for value in active)
+    assert set(active) <= set(search.space.weight_decay_grid)
+    assert all(.0008 <= variant["training.lr"] <= .00125 for variant in variants)
+
+
 def test_sobol_refinement_writes_candidates_before_evaluation(tmp_path):
     from config.training import TuneConfig
     from evaluation.records import Candidate
@@ -339,29 +430,6 @@ def test_sobol_refinement_writes_candidates_before_evaluation(tmp_path):
         return [Candidate(setting, -index, 1) for index, setting in enumerate(settings)]
 
     Tuner(lambda _: pytest.fail("unexpected fit"), initial, search=search)._search(evaluate, manifest_path)
-
-
-def test_sobol_refinement_varies_batch_size_and_class_balance():
-    from config.training import TuneConfig
-    from evaluation.records import Candidate
-    from training.pointnet_search import PointNetSearch, SearchSpace, default_setting
-
-    root = Path(__file__).resolve().parents[2]
-    search = PointNetSearch(TuneConfig(), SearchSpace.load(root / "config/search/pointnet.yaml"))
-    parent = default_setting()
-    variants = search.refine([Candidate(parent, 0.0, 1)])
-    training = {"training.batch_size", "training.class_weights", "training.oversample_ratio"}
-    changes = [{key for key in training if variant[key] != parent[key]} for variant in variants]
-    assert len(variants) == 64
-    assert [change for change in changes if change] == [
-        {"training.batch_size"}, {"training.class_weights"}, {"training.oversample_ratio"},
-        {"training.class_weights", "training.oversample_ratio"},
-    ] * 4
-    assert all(variant["training.batch_size"] in (16, 64) for variant in variants[2::16])
-    assert all(variant[key] == parent[key] for variant in variants[::2]
-               for key in parent if key.startswith("model.augment."))
-    assert all(variant[key] == parent[key] for variant in variants[1::2]
-               for key in parent if not key.startswith("model.augment."))
 
 
 def test_final_fits_all_windows_saves_tuned_metadata_and_bypasses_cv(tmp_path, monkeypatch):
