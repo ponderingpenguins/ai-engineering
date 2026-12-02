@@ -1,4 +1,4 @@
-"""Joint Sobol sampling and local refinement for PointNet."""
+"""Joint Sobol sampling and local refinement for the radar models."""
 
 import math
 from bisect import bisect_left
@@ -13,7 +13,7 @@ import numpy as np
 from omegaconf import OmegaConf
 from scipy.stats import qmc
 
-from config.models import PointAugmentConfig, PointNetArchitecture
+from config.models import ModelConfig
 from config.training import TrainingConfig, TuneConfig
 from evaluation.records import Candidate, Setting
 
@@ -22,6 +22,7 @@ LR = "training.lr"
 DECAY = "training.weight_decay"
 RATIO = "training.oversample_ratio"
 CLASS_WEIGHTS = "training.class_weights"
+INTEGER_AXES = {"batch_size", "width", "hidden", "feat_dim"}
 
 
 @dataclass
@@ -32,9 +33,9 @@ class RefinementConfig:
     log_subdivisions: int
     weight_decay_from_off: list[float]
     oversample_from_off: list[float]
-    orientation_modes: list[str]
-    yaw_from_off: list[float]
     steps: dict[str, float]
+    orientation_modes: Sequence[str] = ()
+    yaw_from_off: Sequence[float] = ()
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.log_factor) or self.log_factor <= 1:
@@ -46,14 +47,14 @@ class RefinementConfig:
             raise ValueError("refinement.weight_decay_from_off needs two positive, ordered bounds")
         if not self.oversample_from_off or any(not 0 < value <= 1 for value in self.oversample_from_off):
             raise ValueError("refinement.oversample_from_off needs ratios in (0, 1]")
-        if not self.yaw_from_off or any(not 0 < value <= 180 for value in self.yaw_from_off):
+        if any(not 0 < value <= 180 for value in self.yaw_from_off):
             raise ValueError("refinement.yaw_from_off needs angles in (0, 180]")
-        if not self.orientation_modes or set(self.orientation_modes) - {"off", "mirror", "yaw"}:
+        if set(self.orientation_modes) - {"off", "mirror", "yaw"}:
             raise ValueError("refinement.orientation_modes must use off, mirror or yaw")
         if any(not math.isfinite(step) or step <= 0 for step in self.steps.values()):
             raise ValueError("refinement steps must be finite and positive")
-        if any(self.steps.get(key, 1) % 1 for key in ("width", "batch_size")):
-            raise ValueError("refinement width and batch_size steps must be integers")
+        if any(self.steps.get(key, 1) % 1 for key in INTEGER_AXES):
+            raise ValueError("refinement steps for model sizes and batch size must be integers")
 
 
 @dataclass
@@ -90,7 +91,7 @@ class SearchSpace:
             values["refinement"] = RefinementConfig(**values["refinement"])
             return cls(**values)
         except (OSError, ValueError, TypeError) as error:
-            raise ValueError(f"Invalid PointNet search space at {path}: {error}") from error
+            raise ValueError(f"Invalid Sobol search space at {path}: {error}") from error
 
     def __post_init__(self) -> None:
         for bounds in (self.learning_rate, self.weight_decay):
@@ -102,9 +103,14 @@ class SearchSpace:
         if any(not choices or len(set(choices)) != len(choices)
                for group in (self.architecture, self.training, self.augmentation) for choices in group.values()):
             raise ValueError("search choices must be non-empty lists of distinct values")
-        missing = {"batch_size", "oversample_ratio", *self.architecture, *self.augmentation} - self.refinement.steps.keys()
+        numeric_augment = {name for name, choices in self.augmentation.items()
+                           if not all(isinstance(value, bool) for value in choices)}
+        missing = {"batch_size", "oversample_ratio", *self.architecture, *numeric_augment} - self.refinement.steps.keys()
         if missing:
             raise ValueError(f"refinement steps missing for {', '.join(sorted(missing))}")
+        if "orientation" in self.augmentation and not (self.refinement.orientation_modes and
+                                                        self.refinement.yaw_from_off):
+            raise ValueError("orientation refinement needs orientation_modes and yaw_from_off")
 
     @cached_property
     def learning_rate_grid(self) -> tuple[float, ...]:
@@ -115,18 +121,19 @@ class SearchSpace:
         return _log_grid(self.weight_decay, self.weight_decay_levels, self.refinement.log_subdivisions)
 
 
-def default_setting() -> Setting:
+def default_setting(model: str = "pointnet") -> Setting:
     training = asdict(TrainingConfig())
+    model_config = ModelConfig(name=model)
     return {
-        **{f"model.arch.{name}": value for name, value in asdict(PointNetArchitecture()).items()},
-        **{f"{AUGMENT}{name}": value for name, value in asdict(PointAugmentConfig()).items()},
+        **{f"model.arch.{name}": value for name, value in asdict(model_config.arch).items()},
+        **{f"{AUGMENT}{name}": value for name, value in asdict(model_config.augment).items()},
         **{f"training.{name}": training[name]
            for name in ("batch_size", "class_weights", "oversample_ratio", "lr", "weight_decay")},
     }
 
 
-def _controls(space: SearchSpace) -> list[Setting]:
-    default = default_setting()
+def _controls(space: SearchSpace, model: str = "pointnet") -> list[Setting]:
+    default = default_setting(model)
     no_augment = {name: False if value is False else 0 for name, value in default.items() if name.startswith(AUGMENT)}
     ratio = space.balance_control_ratio
     balances = [(True, None), (False, None), (False, ratio), (True, ratio)]
@@ -243,7 +250,7 @@ def _model_axes(parent: Setting, space: SearchSpace) -> dict[str, _RefinementAxi
     for name, choices in space.architecture.items():
         key = f"model.arch.{name}"
         local = _local_choices(choices, parent[key], rules.steps[name])
-        axes[key] = _RefinementAxis(parent[key], [int(value) for value in local] if name == "width" else local)
+        axes[key] = _RefinementAxis(parent[key], [int(value) for value in local] if name in INTEGER_AXES else local)
     return axes
 
 
@@ -273,6 +280,8 @@ def _augmentation_axes(parent: Setting, space: SearchSpace) -> dict[str, _Refine
         key = f"{AUGMENT}{name}"
         if name == "orientation":
             axes[key] = _orientation_axis(parent, space)
+        elif all(isinstance(value, bool) for value in choices):
+            axes[key] = _RefinementAxis(parent[key], choices)
         else:
             current = parent[key]
             values = [0.0, *(float(value) for value in choices)]
@@ -296,9 +305,10 @@ def _vary(
 
 
 @dataclass
-class PointNetSearch:
+class SobolSearch:
     config: TuneConfig
     space: SearchSpace
+    model: str = "pointnet"
 
     def __post_init__(self) -> None:
         cfg = self.config
@@ -308,10 +318,10 @@ class PointNetSearch:
             raise ValueError("Sobol tuning refinement counts and additional seeds must be non-negative")
 
     def initial(self) -> list[Setting]:
-        settings = _controls(self.space)
+        settings = _controls(self.space, self.model)
         seen = {tuple(sorted(setting.items())) for setting in settings}
         if len(seen) != len(settings):
-            raise ValueError("the PointNet phase-one controls must be distinct")
+            raise ValueError(f"the {self.model} phase-one controls must be distinct")
         if len(settings) == self.config.samples:
             return settings
         power = (self.config.samples - 1).bit_length()
@@ -327,7 +337,7 @@ class PointNetSearch:
                     settings.append(setting)
                     if len(settings) == self.config.samples:
                         return settings
-        raise ValueError("could not generate enough distinct PointNet phase-one configurations")
+        raise ValueError(f"could not generate enough distinct {self.model} phase-one configurations")
 
     def refine(self, ranked: list[Candidate]) -> list[Setting]:
         """Generate a contiguous block of distinct refinements per selected candidate."""
@@ -357,5 +367,8 @@ class PointNetSearch:
                         break
                 else:
                     kind = "augmentation" if group else "model and training"
-                    raise ValueError(f"could not generate enough distinct PointNet {kind} refinements")
+                    raise ValueError(f"could not generate enough distinct {self.model} {kind} refinements")
         return settings
+
+
+PointNetSearch = SobolSearch

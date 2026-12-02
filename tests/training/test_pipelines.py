@@ -17,13 +17,18 @@ from training.tuning import save_tuned
 PERIOD = 0.2
 
 
-def tiny_dataset(path: Path, people=("Bob", "Dave", "Frank", "Ian"), frames=48, pointcloud=False) -> None:
-    """One recording per person with a short lying run, saved like the baked dataset (no heatmaps needed)."""
+def tiny_dataset(path: Path, people=("Bob", "Dave", "Frank", "Ian"), frames=48,
+                 pointcloud=False, heatmap=False) -> None:
+    """One recording per person with a short lying run, saved like the baked dataset."""
     rows: dict[str, list] = {k: [] for k in ("recording", "person", "frame_idx", "timestamp", "label_pose", "lying_annotation",
                                               "heatmap_ok", "num_range_bins", "num_doppler_bins", "cfg_file")}
     start = datetime(2026, 1, 1)
     if pointcloud:
         rows["pointcloud"] = []
+    if heatmap:
+        rows["heatmap"] = []
+        standing_heatmap = [[0.0] * 16 for _ in range(256)]
+        lying_heatmap = [[1.0] * 16 for _ in range(256)]
     for person in people:
         for i in range(frames):
             rows["recording"].append(f"rec_{person}")
@@ -39,6 +44,8 @@ def tiny_dataset(path: Path, people=("Bob", "Dave", "Frank", "Ian"), frames=48, 
             rows["cfg_file"].append(CONFIG_4)
             if pointcloud:
                 rows["pointcloud"].append([[0.1, 2.0, 0.2 if lying else 1.2, 0.0, 20.0, 40.0, 255.0]])
+            if heatmap:
+                rows["heatmap"].append(lying_heatmap if lying else standing_heatmap)
     Dataset.from_dict(rows).save_to_disk(str(path))
 
 
@@ -272,15 +279,23 @@ def test_tuning_applies_all_candidate_settings_to_inner_fits_and_outer_refits(tm
         assert fold.n_train_after_resampling == (fold.n_train if restored.width == 8 else 12)
 
 
-@pytest.mark.parametrize("workers", [1, 2])
-def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, workers):
-    tiny_dataset(tmp_path / "baked", pointcloud=True)
-    relative = Path("config/search/pointnet.yaml")
+@pytest.mark.parametrize(("model", "workers"), [("pointnet", 1), ("pointnet", 2), ("rnn", 1)])
+def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, model, workers):
+    tiny_dataset(tmp_path / "baked", pointcloud=model == "pointnet", heatmap=model == "rnn")
+    relative = Path("config/search") / f"{model}.yaml"
     source = Path(__file__).resolve().parents[2] / relative
     search_file = tmp_path / relative
     search_file.parent.mkdir(parents=True)
-    search_file.write_text(source.read_text().replace("width: [32, 64, 96, 128, 192, 256, 384]", "width: [64]"))
     cfg = pointnet_cfg(tmp_path)
+    if model == "pointnet":
+        name, size = "width", 64
+        search_file.write_text(source.read_text().replace("width: [32, 64, 96, 128, 192, 256, 384]", "width: [64]"))
+    else:
+        name, size = "hidden", 32
+        search_file.write_text(source.read_text().replace("hidden: [32, 64, 96, 128, 192, 256]", "hidden: [32]"))
+        cfg.model = ModelConfig(name="rnn")
+        cfg.cv.max_windows_per_person = 4
+        cfg.windowing.window_len = cfg.windowing.stride = 2
     cfg.cv.folds = None
     cfg.tune.strategy = "sobol"
     cfg.tune.workers = workers
@@ -294,8 +309,11 @@ def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, workers):
     out = next((tmp_path / "results").iterdir())
     initial = json.loads((out / "candidates.json").read_text())
     assert len(initial) == 10 and len(results.folds) == 4
-    assert initial[0]["model.arch.width"] == 128 and initial[9]["model.arch.width"] == 64
-    assert results.config["search_space"]["architecture"]["width"] == [64]
+    key = f"model.arch.{name}"
+    assert initial[0][key] == 128 and initial[9][key] == size
+    assert results.config["search_space"]["architecture"][name] == [size]
+    if model == "rnn":
+        assert all(isinstance(setting["model.augment.time_reverse"], bool) for setting in initial)
     for fold in results.folds:
         tuning = fold.tuning
         assert [c.setting for c in tuning.candidates[:10]] == initial

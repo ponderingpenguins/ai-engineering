@@ -24,7 +24,7 @@ from models.factory import MODEL_CLASSES, build_model
 from models.model import pick_device
 from training.cross_validation import CrossValidator
 from training.fitting import FitConfig, build_augment, fit_fold
-from training.pointnet_search import PointNetSearch, SearchSpace
+from training.pointnet_search import SearchSpace, SobolSearch
 from training.splitting import GroupKFoldSplitter
 from training.tuning import (
     Tuner,
@@ -136,9 +136,10 @@ def run_tune(cfg: RunConfig, root: Path) -> RunResults:
     search = None
     settings = cfg.tune.grid
     if strategy == "sobol":
-        if cfg.model.name != "pointnet" or settings:
-            raise ValueError("tune.strategy=sobol requires model=pointnet and an empty tune.grid")
-        search = PointNetSearch(cfg.tune, SearchSpace.load(root / "config/search/pointnet.yaml"))
+        if cfg.model.name not in ("pointnet", "rnn") or settings:
+            raise ValueError("tune.strategy=sobol requires model=pointnet or model=rnn and an empty tune.grid")
+        space = SearchSpace.load(root / "config/search" / f"{cfg.model.name}.yaml")
+        search = SobolSearch(cfg.tune, space, cfg.model.name)
         settings = search.initial()
     elif strategy != "grid":
         raise ValueError("tune.strategy must be grid or sobol")

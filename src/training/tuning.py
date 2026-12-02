@@ -26,7 +26,7 @@ from evaluation.metrics import macro_f1
 from evaluation.records import BestSetting, Candidate, InnerFold, Setting, Tuning
 from models.model import BaseModel
 from training.fitting import FitConfig, History, fit_fold
-from training.pointnet_search import PointNetSearch
+from training.pointnet_search import SobolSearch
 from training.splitting import inner_splits
 
 logger = logging.getLogger(__name__)
@@ -161,7 +161,7 @@ class Tuner:
     make_candidate: Callable[[Setting], FitConfig | BaseModel]  # Fresh model and fitting settings.
     grid: list[Setting]
     resampler: RandomOversampler | None = None  # Repeat inner training windows only.
-    search: PointNetSearch | None = None
+    search: SobolSearch | None = None
     workers: int = 1
 
     def __post_init__(self) -> None:
@@ -246,7 +246,7 @@ class Tuner:
         return _fit_config(self.make_candidate({**tuning.setting, "training.epochs": tuning.epochs}))
 
 
-def _save_refinements(path: Path, search: PointNetSearch, phase_one: list[tuple[int, Candidate]],
+def _save_refinements(path: Path, search: SobolSearch, phase_one: list[tuple[int, Candidate]],
                       settings: list[Setting]) -> None:
     """Save the candidate settings and their one-based phase-one trial IDs atomically."""
     count = search.config.refine_per_candidate

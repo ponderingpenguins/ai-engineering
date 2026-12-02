@@ -1,0 +1,44 @@
+learning_rate: [0.0001, 0.005]
+learning_rate_levels: 10
+weight_decay: [0.000001, 0.05]
+weight_decay_levels: 10  # Positive levels. Zero is a separate choice.
+
+architecture:
+  hidden: [32, 64, 96, 128, 192, 256]
+  feat_dim: [32, 48, 64, 96, 128]
+  dropout: [0, 0.1, 0.2, 0.35, 0.5, 0.6]
+  feature_dropout: [0, 0.1, 0.2, 0.3, 0.4, 0.5]
+
+training:
+  batch_size: [8, 16, 32, 64]
+  class_weights: [false, true]
+  oversample_ratio: [0.50, 0.75, 1.00]
+
+augmentation:
+  noise: [0, 0.01, 0.025, 0.05, 0.10, 0.20]
+  range_shift_bins: [0, 3, 6, 9, 13]
+  floor_jitter: [0, 10, 20, 35, 50]
+  time_reverse: [false, true]
+
+refinement:
+  log_factor: 2.0
+  log_subdivisions: 10
+  weight_decay_from_off: [0.000001, 0.00001]
+  oversample_from_off: [0.50, 0.55, 0.60]
+  steps:
+    batch_size: 4
+    oversample_ratio: 0.05
+    hidden: 16
+    feat_dim: 8
+    dropout: 0.025
+    feature_dropout: 0.025
+    noise: 0.0025
+    range_shift_bins: 0.5
+    floor_jitter: 2.5
+
+balance_control_ratio: 0.50
+mild_augmentation:
+  noise: 0.025
+  range_shift_bins: 3
+  floor_jitter: 10
+  time_reverse: true
