@@ -22,6 +22,9 @@ augmentation:
   orientation: [0, mirror, 15, 45, 90, 180]
   ghost_points: [0, 1, 2, 3]
   snr_jitter_db: [0, 0.5, 1, 2, 3]
+  doppler_reverse: [false, true]
+  localization_range_std_m: [0, 0.01, 0.02, 0.04, 0.06]
+  localization_angle_std_deg: [0, 0.5, 1, 2, 3]
 
 refinement:
   log_factor: 2.0
@@ -44,6 +47,8 @@ refinement:
     orientation: 5
     ghost_points: 0.25
     snr_jitter_db: 0.25
+    localization_range_std_m: 0.005
+    localization_angle_std_deg: 0.25
 
 balance_control_ratio: 0.50
 mild_augmentation:
@@ -56,3 +61,6 @@ mild_augmentation:
   mirror: false
   ghost_points: 1
   snr_jitter_db: 0.5
+  doppler_reverse: true
+  localization_range_std_m: 0.02
+  localization_angle_std_deg: 1

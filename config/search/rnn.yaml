@@ -18,7 +18,7 @@ augmentation:
   noise: [0, 0.01, 0.025, 0.05, 0.10, 0.20]
   range_shift_bins: [0, 3, 6, 9, 13]
   floor_jitter: [0, 10, 20, 35, 50]
-  time_reverse: [false, true]
+  reversal: [0, time_reverse, doppler_reverse]
 
 refinement:
   log_factor: 2.0

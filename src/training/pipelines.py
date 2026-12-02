@@ -130,6 +130,22 @@ class _CandidateFactory:
                          build_augment(candidate.model), candidate.seed)
 
 
+def _sobol_space(cfg: RunConfig, root: Path) -> SearchSpace:
+    space = SearchSpace.load(root / "config/search" / f"{cfg.model.name}.yaml")
+    disabled = set()
+    if cfg.windowing.label_rule != "any_lying":
+        disabled.update(("time_reverse", "doppler_reverse"))
+    elif not cfg.windowing.collapse_lying:
+        disabled.add("doppler_reverse")
+    if not disabled:
+        return space
+    augment = {name: [False] if name in disabled else choices for name, choices in space.augmentation.items()}
+    if "reversal" in augment:
+        augment["reversal"] = [0, *(mode for mode in augment["reversal"] if mode and mode not in disabled)]
+    mild = {name: False if name in disabled else value for name, value in space.mild_augmentation.items()}
+    return replace(space, augmentation=augment, mild_augmentation=mild)
+
+
 def run_tune(cfg: RunConfig, root: Path) -> RunResults:
     """Tune inside each outer training fold, evaluate refits and save the overall winner."""
     strategy = cfg.tune.strategy
@@ -138,7 +154,7 @@ def run_tune(cfg: RunConfig, root: Path) -> RunResults:
     if strategy == "sobol":
         if cfg.model.name not in ("pointnet", "rnn") or settings:
             raise ValueError("tune.strategy=sobol requires model=pointnet or model=rnn and an empty tune.grid")
-        space = SearchSpace.load(root / "config/search" / f"{cfg.model.name}.yaml")
+        space = _sobol_space(cfg, root)
         search = SobolSearch(cfg.tune, space, cfg.model.name)
         settings = search.initial()
     elif strategy != "grid":

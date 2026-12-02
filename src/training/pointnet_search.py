@@ -23,6 +23,7 @@ DECAY = "training.weight_decay"
 RATIO = "training.oversample_ratio"
 CLASS_WEIGHTS = "training.class_weights"
 INTEGER_AXES = {"batch_size", "width", "hidden", "feat_dim"}
+REVERSAL_MODES = ("time_reverse", "doppler_reverse")
 
 
 @dataclass
@@ -104,13 +105,18 @@ class SearchSpace:
                for group in (self.architecture, self.training, self.augmentation) for choices in group.values()):
             raise ValueError("search choices must be non-empty lists of distinct values")
         numeric_augment = {name for name, choices in self.augmentation.items()
-                           if not all(isinstance(value, bool) for value in choices)}
+                           if name != "reversal" and not all(isinstance(value, bool) for value in choices)}
         missing = {"batch_size", "oversample_ratio", *self.architecture, *numeric_augment} - self.refinement.steps.keys()
         if missing:
             raise ValueError(f"refinement steps missing for {', '.join(sorted(missing))}")
         if "orientation" in self.augmentation and not (self.refinement.orientation_modes and
                                                         self.refinement.yaw_from_off):
             raise ValueError("orientation refinement needs orientation_modes and yaw_from_off")
+        if "reversal" in self.augmentation:
+            if set(self.augmentation["reversal"]) - {0, *REVERSAL_MODES}:
+                raise ValueError("reversal choices must be 0, time_reverse or doppler_reverse")
+            if set(REVERSAL_MODES) & self.augmentation.keys():
+                raise ValueError("reversal cannot be combined with a separate reversal switch")
 
     @cached_property
     def learning_rate_grid(self) -> tuple[float, ...]:
@@ -162,6 +168,8 @@ def _augment_setting(name: str, value: float | str) -> Setting:
     if name == "orientation":
         return {f"{AUGMENT}yaw_deg": 0 if value == "mirror" else value,
                 f"{AUGMENT}mirror": value == "mirror"}
+    if name == "reversal":
+        return {f"{AUGMENT}{mode}": value == mode for mode in REVERSAL_MODES}
     return {f"{AUGMENT}{name}": value}
 
 
@@ -280,6 +288,9 @@ def _augmentation_axes(parent: Setting, space: SearchSpace) -> dict[str, _Refine
         key = f"{AUGMENT}{name}"
         if name == "orientation":
             axes[key] = _orientation_axis(parent, space)
+        elif name == "reversal":
+            current_mode = next((mode for mode in REVERSAL_MODES if parent.get(f"{AUGMENT}{mode}")), 0)
+            axes[key] = _RefinementAxis(current_mode, choices if 0 in choices else [0.0, *choices])
         elif all(isinstance(value, bool) for value in choices):
             axes[key] = _RefinementAxis(parent[key], choices)
         else:
@@ -297,8 +308,8 @@ def _vary(
     setting = dict(parent)
     for name in names:
         value = axes[name].draw(rng)
-        if name == f"{AUGMENT}orientation":
-            setting.update(_augment_setting("orientation", value))
+        if name.startswith(AUGMENT):
+            setting.update(_augment_setting(name.removeprefix(AUGMENT), value))
         else:
             setting[name] = value
     return setting

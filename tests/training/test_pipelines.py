@@ -314,6 +314,7 @@ def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, model, worke
     assert results.config["search_space"]["architecture"][name] == [size]
     if model == "rnn":
         assert all(isinstance(setting["model.augment.time_reverse"], bool) for setting in initial)
+        assert all(isinstance(setting["model.augment.doppler_reverse"], bool) for setting in initial)
     for fold in results.folds:
         tuning = fold.tuning
         assert [c.setting for c in tuning.candidates[:10]] == initial
@@ -334,15 +335,16 @@ def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, model, worke
             assert [f.seed for f in candidate.folds] == ([7] * 3 + [8] * 3 if candidate in confirmed else [7] * 3)
 
 
-def test_sobol_initial_allocates_equal_shares_to_each_value():
+@pytest.mark.parametrize(("model", "dimensions"), [("pointnet", 19), ("rnn", 13)])
+def test_sobol_initial_allocates_equal_shares_to_each_value(model, dimensions):
     from collections import Counter
 
     from config.training import TuneConfig
-    from training.pointnet_search import PointNetSearch, SearchSpace
+    from training.pointnet_search import SearchSpace, SobolSearch
 
     root = Path(__file__).resolve().parents[2]
-    space = SearchSpace.load(root / "config/search/pointnet.yaml")
-    search = PointNetSearch(TuneConfig(), space)
+    space = SearchSpace.load(root / "config/search" / f"{model}.yaml")
+    search = SobolSearch(TuneConfig(), space, model)
     initial = search.initial()
     sampled = initial[9:]
     stride = space.refinement.log_subdivisions
@@ -355,11 +357,16 @@ def test_sobol_initial_allocates_equal_shares_to_each_value():
         **{f"model.arch.{name}": values for name, values in space.architecture.items()},
         **{f"model.augment.{name}": values for name, values in space.augmentation.items()},
     }
-    assert len(choices) == 16
+    assert len(choices) == dimensions
     for key, values in choices.items():
         if key == "model.augment.orientation":
             counts = Counter("mirror" if row["model.augment.mirror"] else row["model.augment.yaw_deg"]
                              for row in sampled)
+        elif key == "model.augment.reversal":
+            assert all(not (row["model.augment.time_reverse"] and row["model.augment.doppler_reverse"])
+                       for row in sampled)
+            counts = Counter("time_reverse" if row["model.augment.time_reverse"] else
+                             "doppler_reverse" if row["model.augment.doppler_reverse"] else 0 for row in sampled)
         else:
             counts = Counter(row[key] for row in sampled)
         assert set(counts) == set(values)
@@ -403,6 +410,49 @@ def test_sobol_refinement_samples_finer_values_for_every_setting():
     assert sampled["model.augment.ghost_points"] - set(search.space.augmentation["ghost_points"])
     assert all(not (variant["model.augment.mirror"] and variant["model.augment.yaw_deg"])
                for variant in variants)
+
+
+@pytest.mark.parametrize(("label_rule", "collapse", "expected"), [
+    ("any_lying", True, {(False, False), (True, False), (False, True)}),
+    ("any_lying", False, {(False, False), (True, False)}),
+    ("last", True, {(False, False)}),
+])
+def test_rnn_sobol_samples_only_compatible_reversal_modes(label_rule, collapse, expected):
+    from evaluation.records import Candidate
+    from training.pipelines import _sobol_space
+    from training.pointnet_search import SobolSearch
+
+    root = Path(__file__).resolve().parents[2]
+    cfg = RunConfig(model=ModelConfig(name="rnn"))
+    cfg.windowing.label_rule = label_rule
+    cfg.windowing.collapse_lying = collapse
+    cfg.tune.samples = 32
+    search = SobolSearch(cfg.tune, _sobol_space(cfg, root), "rnn")
+    initial = search.initial()
+    refined = search.refine([Candidate(initial[0], 0, 1)])
+
+    def reversals(candidates):
+        return {(setting["model.augment.time_reverse"], setting["model.augment.doppler_reverse"])
+                for setting in candidates}
+
+    assert reversals(initial) == expected
+    assert reversals(refined) <= expected
+    if len(expected) > 1:
+        assert len(reversals(refined)) > 1
+
+
+def test_pointnet_sobol_keeps_localization_when_reversal_is_incompatible():
+    from training.pipelines import _sobol_space
+    from training.pointnet_search import SobolSearch
+
+    root = Path(__file__).resolve().parents[2]
+    cfg = RunConfig(model=ModelConfig(name="pointnet"))
+    cfg.windowing.label_rule = "last"
+    cfg.tune.samples = 32
+    candidates = SobolSearch(cfg.tune, _sobol_space(cfg, root)).initial()
+    assert all(not setting["model.augment.doppler_reverse"] for setting in candidates)
+    assert any(setting["model.augment.localization_range_std_m"] > 0 for setting in candidates)
+    assert any(setting["model.augment.localization_angle_std_deg"] > 0 for setting in candidates)
 
 
 def test_sobol_refinement_uses_configured_rules_to_reactivate_weight_decay(tmp_path):

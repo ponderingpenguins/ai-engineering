@@ -88,7 +88,7 @@ Inside `fit_torch()`:
 
 `run_tune()` validates candidate keys and values before loading data. Candidates can override `model.arch`, `model.augment`, and every `training` field except `validation`. For PointNet and the CNN–GRU (`rnn`), `tune.strategy=sobol` generates candidates from a model-specific joint search space, refines within each outer fold and repeats finalists across seeds.
 
-All Sobol coordinates map to discrete choices. PointNet has 16 coordinates and the CNN–GRU has 13. Learning rate and positive weight decay each have ten log-spaced levels. There are nine fixed control configurations that are tested before the Sobol candidates. If a Sobol point resolves to an existing configuration, the sampler advances to the next point.
+All Sobol coordinates map to discrete choices. PointNet has 19 coordinates and the CNN–GRU has 13. Learning rate and positive weight decay each have ten log-spaced levels. There are nine fixed control configurations that are tested before the Sobol candidates. If a Sobol point resolves to an existing configuration, the sampler advances to the next point.
 
 Every value for a setting occupies an equal interval on its Sobol coordinate, including Off. Finite sample counts, deduplication and the fixed controls can shift frequencies in the final candidate list.
 
@@ -105,8 +105,10 @@ Every value for a setting occupies an equal interval on its Sobol coordinate, in
 | Floor shift, sensor shift and ghost points | 1/4 per option for each setting, including Off |
 | Tilt | 1/3 per option, including Off |
 | Orientation | 1/6 per option across Off, Mirror, and four yaw limits |
+| Doppler reversal | 1/2 Off, 1/2 On when the labels permit it |
+| Radial and angular localization error | 1/5 per option for each setting, including Off |
 
-The CNN–GRU uses equal shares over its own choices, including the GRU hidden size, CNN feature dimension, model dropouts and the heatmap augmentation settings.
+The CNN–GRU uses equal shares over its own choices, including the GRU hidden size, CNN feature dimension, model dropouts and the heatmap augmentation settings. Its reversal coordinate has three mutually exclusive options with equal shares when the labels support all three. The options are Off, time reversal, and time plus Doppler reversal. The sampler excludes unsupported reversal modes before generating candidates.
 
 Each of the top 32 candidates gets 32 model and training variations and 32 augmentation variations (a total of 64 per top candidate). The `refinement` section of `config/search/<model>.yaml` sets the resolution for smaller next steps. Learning rate and positive weight decay use discrete levels from a finer log grid within the local bounds. Ordered choices such as width, dropout and augmentation strength use smaller steps between the midpoints to adjacent phase-one values. Special rules cover switching off or reactivating settings and keep PointNet yaw and mirroring mutually exclusive.
 
