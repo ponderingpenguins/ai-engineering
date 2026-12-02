@@ -300,12 +300,45 @@ def test_sobol_tuning_refines_and_confirms_only_finalists(tmp_path, workers):
         tuning = fold.tuning
         assert [c.setting for c in tuning.candidates[:10]] == initial
         assert len(tuning.candidates) == 12
+        manifest = json.loads((out / f"refinements-fold-{fold.fold:02d}.json").read_text(encoding="utf-8"))
+        assert manifest["sampler_seed"] == cfg.tune.sampler_seed
+        parent, = manifest["parents"]
+        assert parent["setting"] == initial[parent["phase_one_trial"] - 1]
+        assert [variant["setting"] for variant in parent["variants"]] == [c.setting for c in tuning.candidates[10:]]
+        for variant in parent["variants"]:
+            assert variant["changed_fields"] == sorted(
+                key for key, value in variant["setting"].items() if value != parent["setting"][key])
         confirmed = [c for c in tuning.candidates if len(c.folds) == 6]
         assert len(confirmed) == 2 and tuning.candidates[0] in confirmed
         assert tuning.setting == min(confirmed, key=lambda c: c.score).setting
         for candidate in tuning.candidates:
             assert not set(fold.test_groups).intersection(f.val_group for f in candidate.folds)
             assert [f.seed for f in candidate.folds] == ([7] * 3 + [8] * 3 if candidate in confirmed else [7] * 3)
+
+
+def test_sobol_refinement_writes_candidates_before_evaluation(tmp_path):
+    from config.training import TuneConfig
+    from evaluation.records import Candidate
+    from training.pointnet_search import PointNetSearch, SearchSpace
+    from training.tuning import Tuner
+
+    root = Path(__file__).resolve().parents[2]
+    config = TuneConfig(samples=10, refine_top=1, refine_per_candidate=2, additional_seeds=0)
+    search = PointNetSearch(config, SearchSpace.load(root / "config/search/pointnet.yaml"))
+    initial = search.initial()
+    manifest_path = tmp_path / "refinements-fold-01.json"
+
+    def evaluate(jobs):
+        settings = [setting for setting, _ in jobs]
+        if settings != initial:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            assert manifest["parents"][0]["phase_one_trial"] == len(initial)
+            assert [item["setting"] for item in manifest["parents"][0]["variants"]] == settings
+        else:
+            assert not manifest_path.exists()
+        return [Candidate(setting, -index, 1) for index, setting in enumerate(settings)]
+
+    Tuner(lambda _: pytest.fail("unexpected fit"), initial, search=search)._search(evaluate, manifest_path)
 
 
 def test_sobol_refinement_varies_batch_size_and_class_balance():

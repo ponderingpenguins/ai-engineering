@@ -90,6 +90,8 @@ Inside `fit_torch()`:
 
 Each of the top 32 PointNet candidates gets 32 model and optimiser variations and 32 augmentation variations. Sixteen of the model variations also test a neighbouring batch size, class weighting, oversampling, or class weighting and oversampling together, with four variations per change.
 
+Sobol runs save each fold’s refinement candidates, sampler seed and starting trial IDs in `refinements-fold-XX.json` before fitting those candidates.
+
 Inside each outer fold:
 
 1. `Tuner.tune()` evaluates every candidate in `tune.grid` over `inner_splits(train, groups)`. It passes `val_weight_labels = y[train]` (pooled over all outer-training participants) so every inner validation person is scored on the same loss scale.

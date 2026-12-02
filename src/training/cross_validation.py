@@ -77,7 +77,8 @@ class CrossValidator:
 
             tuning = None
             if self.tuner is not None:  # Choose settings and epochs using training people only.
-                tuning = self.tuner.tune(x, y, groups, train, classes)
+                refinement_path = None if self.out_dir is None else self.out_dir / f"refinements-fold-{i:02d}.json"
+                tuning = self.tuner.tune(x, y, groups, train, classes, refinement_path=refinement_path)
                 fit_idx, val_idx = train, None
             else:  # Optionally reserve one training person for early stopping.
                 fit_idx, val_idx = validation_split(train, groups, self.seed + i) if self.validate else (train, None)

@@ -170,7 +170,7 @@ class Tuner:
             raise ValueError("the tuning grid is empty")
 
     def tune(self, x: np.ndarray, y: np.ndarray, groups: np.ndarray, train: np.ndarray,
-             classes: np.ndarray) -> Tuning:
+             classes: np.ndarray, *, refinement_path: Path | None = None) -> Tuning:
         """Choose settings using only people in the outer training fold.
 
         Args:
@@ -179,6 +179,7 @@ class Tuner:
             groups: Person names aligned with x and y.
             train: Outer training indices, excluding every outer test person.
             classes: Fixed label set used for informational validation macro F1.
+            refinement_path: Optional file for the refinement candidates before they are fitted.
 
         Returns:
             The setting with the lowest mean inner validation loss, its median best
@@ -192,15 +193,16 @@ class Tuner:
         inner = inner_splits(np.arange(len(train)), train_groups)
         evaluator = _CandidateEvaluator(self.make_candidate, x[train], y[train], train_groups, classes, inner, self.resampler)
         if self.workers == 1:
-            return self._search(partial(map, evaluator))
+            return self._search(partial(map, evaluator), refinement_path)
         pool = ProcessPoolExecutor(max_workers=self.workers, mp_context=get_context("spawn"),
                                    initializer=_init_worker, initargs=(evaluator,))
         try:
-            return self._search(partial(pool.map, _evaluate_in_worker))
+            return self._search(partial(pool.map, _evaluate_in_worker), refinement_path)
         finally:
             pool.shutdown(cancel_futures=True)
 
-    def _search(self, evaluate: Callable[[Iterable[FitJob]], Iterable[Candidate]]) -> Tuning:
+    def _search(self, evaluate: Callable[[Iterable[FitJob]], Iterable[Candidate]],
+                refinement_path: Path | None = None) -> Tuning:
         candidates = []
         for number, result in enumerate(evaluate((setting, 0) for setting in self.grid), start=1):
             candidates.append(result)
@@ -210,7 +212,10 @@ class Tuner:
         finalists = candidates
         if self.search is not None:
             default = candidates[0]
-            refinements = self.search.refine(sorted(candidates, key=lambda c: c.score))
+            phase_one = sorted(enumerate(candidates, start=1), key=lambda trial: trial[1].score)
+            refinements = self.search.refine([candidate for _, candidate in phase_one])
+            if refinement_path is not None:
+                _save_refinements(refinement_path, self.search, phase_one, refinements)
             logger.info("tune: evaluating %d refinements", len(refinements))
             candidates.extend(evaluate((setting, 0) for setting in refinements))
             ranked = sorted((c for c in candidates if c is not default), key=lambda c: c.score)
@@ -239,6 +244,30 @@ class Tuner:
     def build(self, tuning: Tuning) -> FitConfig:
         """Build a fresh candidate with the winning overrides and selected epoch count."""
         return _fit_config(self.make_candidate({**tuning.setting, "training.epochs": tuning.epochs}))
+
+
+def _save_refinements(path: Path, search: PointNetSearch, phase_one: list[tuple[int, Candidate]],
+                      settings: list[Setting]) -> None:
+    """Save the candidate settings and their one-based phase-one trial IDs atomically."""
+    count = search.config.refine_per_candidate
+    parents = []
+    for index, (trial, candidate) in enumerate(phase_one[:search.config.refine_top]):
+        block = settings[index * count:(index + 1) * count]
+        parents.append({
+            "phase_one_trial": trial,
+            "phase_one_score": candidate.score,
+            "setting": candidate.setting,
+            "variants": [
+                {"setting": setting,
+                 "changed_fields": sorted(key for key in setting if setting[key] != candidate.setting[key])}
+                for setting in block
+            ],
+        })
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps({"sampler_seed": search.config.sampler_seed, "parents": parents}, indent=2),
+                         encoding="utf-8")
+    temporary.replace(path)
 
 
 def best_overall(tunings: Sequence[Tuning]) -> BestSetting:
