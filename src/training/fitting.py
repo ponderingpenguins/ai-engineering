@@ -93,6 +93,8 @@ def fit_fold(
         History, actual training indices after resampling, and fitting time.
     """
     train_idx = fit_idx
+    if resampler is None and training is not None and training.oversample_ratio is not None:
+        resampler = RandomOversampler(training.oversample_ratio, seed)
     if resampler is not None:
         train_idx = fit_idx[resampler.indices(y[fit_idx])]
         if log_as:

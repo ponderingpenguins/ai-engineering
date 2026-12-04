@@ -1,0 +1,66 @@
+learning_rate: [0.0001, 0.005]
+learning_rate_levels: 10
+weight_decay: [0.000001, 0.05]
+weight_decay_levels: 10  # Positive levels. Zero is a separate choice.
+
+architecture:
+  width: [32, 64, 96, 128, 192, 256, 384]
+  dropout: [0, 0.1, 0.2, 0.35, 0.5, 0.6]
+  point_dropout: [0, 0.05, 0.1, 0.2, 0.3, 0.4]
+
+training:
+  batch_size: [16, 32, 64, 128]
+  class_weights: [false, true]
+  oversample_ratio: [0.50, 0.75, 1.00]
+
+augmentation:
+  point_drop: [0, 0.1, 0.2, 0.3, 0.4]
+  jitter: [0, 0.01, 0.025, 0.05, 0.10]
+  shift_m: [0, 0.10, 0.20, 0.30]
+  height_m: [0, 0.05, 0.10, 0.20]
+  tilt_deg: [0, 2, 5]
+  orientation: [0, mirror, 15, 45, 90, 180]
+  ghost_points: [0, 1, 2, 3]
+  snr_jitter_db: [0, 0.5, 1, 2, 3]
+  doppler_reverse: [false, true]
+  localization_range_std_m: [0, 0.01, 0.02, 0.04, 0.06]
+  localization_angle_std_deg: [0, 0.5, 1, 2, 3]
+
+refinement:
+  log_factor: 2.0
+  log_subdivisions: 10  # Divide every phase-one log interval into this many equal steps.
+  weight_decay_from_off: [0.000001, 0.00001]
+  oversample_from_off: [0.50, 0.55, 0.60]
+  orientation_modes: ["off", mirror, yaw]
+  yaw_from_off: [5, 10, 15]
+  steps:
+    batch_size: 8
+    oversample_ratio: 0.05
+    width: 16
+    dropout: 0.025
+    point_dropout: 0.025
+    point_drop: 0.025
+    jitter: 0.005
+    shift_m: 0.025
+    height_m: 0.01
+    tilt_deg: 0.5
+    orientation: 5
+    ghost_points: 0.25
+    snr_jitter_db: 0.25
+    localization_range_std_m: 0.005
+    localization_angle_std_deg: 0.25
+
+balance_control_ratio: 0.50
+mild_augmentation:
+  point_drop: 0.1
+  jitter: 0.01
+  shift_m: 0.10
+  height_m: 0.05
+  tilt_deg: 2
+  yaw_deg: 15
+  mirror: false
+  ghost_points: 1
+  snr_jitter_db: 0.5
+  doppler_reverse: true
+  localization_range_std_m: 0.02
+  localization_angle_std_deg: 1

@@ -14,6 +14,7 @@ class HeatmapAugmentConfig:
     range_shift_bins: float = 0.0
     floor_jitter: float = 0.0
     time_reverse: bool = False
+    doppler_reverse: bool = False
 
 
 @dataclass
@@ -29,6 +30,9 @@ class PointAugmentConfig:
     mirror: bool = False
     ghost_points: float = 0.0
     snr_jitter_db: float = 0.0
+    doppler_reverse: bool = False
+    localization_range_std_m: float = 0.0
+    localization_angle_std_deg: float = 0.0
 
 
 @dataclass
