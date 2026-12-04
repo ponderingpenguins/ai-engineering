@@ -80,17 +80,19 @@ Every workflow runs through `main.py`. Pass `--help` after any subcommand for it
 | `python main.py annotate`         | Launch the local camera-video lying annotation server (`--port`, `--csv`, `--lan`, `--no-browser`).                                                       |
 | `python main.py audit`            | Compare reviewed lying annotations against raw `label_pose` (`--csv`, `--out`, `--port`).                                                                 |
 | `python main.py cv`               | Run person-grouped cross-validation and write metrics, loss curves, checkpoints, and `report.md`.                                                               |
-| `python main.py tune`             | Run nested person-wise tuning using an explicit grid or the PointNet Sobol search and save the winner to `results/tuned.yaml`.                                   |
-| `python main.py train-final`      | Train one deployment model on all available participants using `results/tuned.yaml` and save `final.pt`.                                                      |
-| `python main.py report <run_dir>` | Rebuild `report.md` and loss-curve figures from an existing `results.json`.                                                                                   |
+| `python main.py tune-focused run` | Run nested person-wise model tuning, augmentation ablations, and held-out evaluation for PointNet or CNN–GRU. |
+| `python main.py tune-focused summarize` | Combine four completed outer folds into a focused tuning report and write `tuned.yaml`. |
+| `python main.py train-final`      | Train one deployment model on all available participants from a compatible `tuned.yaml` and save `final.pt`. |
+| `python main.py report <run_dir>` | Rebuild the cross-validation report and loss curves from its `results.json`. |
 
 ## Configuration and Label Rules
 
 Defaults live in three YAML files under `config/` and can be overridden on the command line using dotted `key=value` syntax. Unknown keys and invalid combinations are rejected immediately.
 
 - `config/data.yaml` — paths, recording selection (`Config_4.cfg`, excluded non-top-down recordings; unknown participants are always dropped), optional heatmap denoising, and windowing rules. Loaded by `bake`, `annotate`, `audit`, and all training commands.
-- `config/train.yaml` — active `model`, `seed`, `out_dir`, optimiser/loop hyperparameters (`training.*`), `cv.*`, and `tune.*`.
+- `config/train.yaml` — active `model`, `seed`, `out_dir`, optimiser/loop hyperparameters (`training.*`), and `cv.*`.
 - `config/models/<name>.yaml` — architecture (`model.arch.*`) and training-only batch augmentation (`model.augment.*`) for the active model only. Switch models with `model=<name>` (not `model.name=<name>`).
+- [`config/search/focused.yaml`](config/search/focused.yaml) — the model grid, fixed training settings, and nominal values and strength grids for the augmentation study. Pass `--preset` to use another focused preset.
 
 ### Windowing and Label Rules
 
@@ -129,17 +131,22 @@ predictions = model.predict(x_test)
 
 For layer details and steps to add a new model, see [src/models/README.md](src/models/README.md).
 
-## Running Experiments, Tuning, and Final Training
+## Running Experiments and Tuning
 
 ```mermaid
 flowchart LR
     BAKED["data/baked/"] --> WIN["Select & Window"]
     WIN --> CV("cv")
-    WIN --> TUNE("tune")
-    WIN --> FINAL("train-final")
     CV --> RES["report.md, plots, checkpoints"]
-    TUNE --> RES
-    TUNE -->|"tuned.yaml"| FINAL
+    WIN --> GRID["Model grid with augmentation off"]
+    GRID --> ABLATE["Test each augmentation separately"]
+    ABLATE --> STRENGTH["Refine supported augmentations"]
+    GRID --> RES
+    ABLATE --> RES
+    STRENGTH --> RES
+    STRENGTH --> TEST["Score the saved checkpoints on the held-out person"]
+    TEST --> SUMMARY["Summarize four outer folds"]
+    SUMMARY -->|"tuned.yaml"| FINAL["train-final on all participants"]
     FINAL --> OUT["final.pt, final.json"]
 ```
 
@@ -153,56 +160,53 @@ python main.py cv model=pointnet training.epochs=15 model.augment.shift_m=0.3
 python main.py cv training.validation=false training.epochs=5
 ```
 
-### 2. Nested Tuning and Final Model (`tune` then `train-final`)
+Cross-validation writes `report.md`, `results.json`, fold checkpoints, and loss plots for iterative models under `results/<YYYYMMDD-HHMMSS>_<model>/`. Rebuild its report and plots with `python main.py report results/<run>`. See the [training notes](src/training/README.md), [evaluation notes](src/evaluation/README.md), and [modeling notes](docs/modeling.md).
 
-To select hyperparameters without touching the test participant, run nested leave-one-person-out tuning first, then train the final deployment model on all participants:
+### 2. Focused Tuning (`tune-focused`)
 
-```bash
-# 1. Nested LOPO tuning (write a space after each colon inside tune.grid)
-python main.py tune 'tune.grid=[{model.arch.hidden: 64}, {model.arch.hidden: 128, training.lr: 0.0003}]'
+The study requires four participants and binary `lying` and `not_lying` labels. Each outer fold holds out one person for testing and rotates the other three through inner validation. Validation and test inputs stay unaugmented.
 
-# 2. Train one final model on all people using results/tuned.yaml -> results/<run>_final/final.pt
-python main.py train-final
-```
-
-The joint Sobol search supports both PointNet and the CNN–GRU model.
+1. **Tune the model with augmentation off.** Evaluate all 1,024 combinations per outer fold at seed 0. The grid varies learning rate, weight decay, classifier dropout, and PointNet width or CNN–GRU hidden size. Confirm the top four across seeds 0, 1, and 2 and select the lowest mean class-balanced validation loss. Fix batch size at 32, use class-weighted training loss with oversampling off, and keep PointNet point dropout, CNN–GRU feature dropout, and CNN embedding size at their defaults. Cap inner fits at 30 epochs with patience of five validation evaluations.
+2. **Ablate each augmentation.** Compare each transform at its nominal setting against the augmentation-off model on the same three seeds and three validation people. A transform passes when mean validation loss drops overall and the seed-averaged loss drops for at least two of the three people.
+3. **Refine the supported recipe.** Resolve overlapping transforms and try one strength at a time. Search close to nominal values for physical transforms and use wider grids for empirical settings such as point removal or heatmap noise. Mirroring and reversal are on/off switches. Choose among augmentation off, the nominal recipe, and the refined recipe by mean inner validation loss.
+4. **Evaluate on the held-out person.** Save the selection, refit the selected and augmentation-off recipes on the three training people, and report held-out micro, macro, and weighted F1 for both. Each refit uses the median best epoch count from its inner fits.
 
 ```bash
-python main.py tune model=pointnet tune.strategy=sobol
-python main.py train-final model=pointnet
-
-python main.py tune model=rnn tune.strategy=sobol tune.best_path=results/tuned-rnn.yaml
-python main.py train-final model=rnn tune.best_path=results/tuned-rnn.yaml
+python main.py tune-focused run --model pointnet --baked-dir /path/to/baked-dataset --out-dir results/focused-pointnet
+python main.py tune-focused run --model rnn --baked-dir /path/to/baked-dataset --out-dir results/focused-rnn
 ```
 
-Edit the [PointNet search space](config/search/pointnet.yaml) or the [CNN–GRU search space](config/search/rnn.yaml) to change bounds, discrete choices or control settings. The search screens 4,096 configurations, refines 2,048 per outer fold, and checks 128 finalists per fold at seven additional seeds. The run directory includes the initial pool in `candidates.json` and the search space and per-seed validation scores in `results.json`. For a smoke run, add `tune.samples=10 tune.refine_top=1 tune.refine_per_candidate=2 tune.finalists=2 tune.additional_seeds=1`.
+Each fold writes a `report.md`, `validation-loss.png`, and `checkpoint.pt` as it completes `model-grid/`, `ablations/`, and `refinement/`. The checkpoints contain the confirmed augmentation-off model, the combined nominal recipe, and the final selected recipe, respectively. Each distinct recipe is refit on the three outer training people at its median best inner epoch count. The held-out evaluation uses the grid and refinement checkpoints.
 
-1. Each outer fold holds out one participant for testing.
-2. Inside the outer training fold, every candidate in `tune.grid` is evaluated by inner leave-one-person-out using pooled outer-training class weights so validation losses across inner people stay on one scale.
-3. The lowest mean validation-loss candidate is refit on all outer training participants for its median best epoch count and scored on the untouched test participant.
-4. Across outer folds, the candidate with the most outer wins (tie-break: lowest mean winning validation loss) is written to `results/tuned.yaml` along with its model name and windowing signature. `train-final` refuses to run if the current model or windowing settings do not match.
+Each fold also stores `fits.jsonl` with resolved augmentation values, per-person and per-seed validation scores, confusion matrices, and fit status. `selection.json` records ablation decisions and settings, and `evaluation.json` records the held-out results. Once all four folds are complete, the summary writes `report.md` and `results.json` with per-person and pooled F1, mean inner validation loss, and a cohort fingerprint to check whether the models used the same labeled windows.
 
-### Run Outputs
+### 3. Train the Final Model (`train-final`)
 
-Each `cv` or `tune` run writes `results/<YYYYMMDD-HHMMSS>_<model>/`:
-
-- `report.md` — settings, frame/window coverage funnel, pooled headline metrics, tuning tables (if tuned), per-fold and per-person tables, curves, and checkpoint paths.
-- `results.json` — full typed run record including per-step loss histories.
-- `loss_per_fold.png` and `loss_mean.png` — per-fold and cross-fold loss curves (iterative models only).
-- `checkpoints/fold<k>_<person>.pt` — best weights for each outer fold (plus `tuned.yaml` on `tune` runs).
-
-Rebuild any run's report and plots with `python main.py report results/<run>`. For equations, splitting mechanics, and small-cohort caveats, see [src/training/README.md](src/training/README.md), [src/evaluation/README.md](src/evaluation/README.md), and [docs/modeling.md](docs/modeling.md).
-
-## Running PointNet on Hábrók
-
-From the Hábrók checkout, create the environment with `module load uv` and `uv sync --locked --no-dev --python 3.12`. Use a shared path to the baked Hugging Face dataset.
+The focused summary writes `tuned.yaml` for the recipe selected in the most outer folds. It breaks ties by mean inner validation loss and uses the median epoch count from the folds that selected that recipe. Train on all participants with the same model and baked dataset used for tuning. The command writes `final.pt` and `final.json` under `results/`.
 
 ```bash
-sbatch --time=00:45:00 scripts/habrok/pointnet-tune.sh pilot /path/to/baked-dataset
-sbatch scripts/habrok/pointnet-tune.sh full /path/to/baked-dataset
+python main.py train-final model=pointnet paths.baked_dir=/path/to/baked-dataset tune.best_path=results/focused-pointnet/tuned.yaml
+python main.py train-final model=rnn paths.baked_dir=/path/to/baked-dataset tune.best_path=results/focused-rnn/tuned.yaml
 ```
 
-Both modes use the 30-epoch cap and request 32 CPU cores and 32 GB of memory on `regular`. The pilot runs 216 inner fits with four participants and requests 45 minutes with the command above. The full job requests three days. The script runs 16 tuning workers with two CPU threads each and stages the dataset in `$TMPDIR`. Results go to `results/habrok/pointnet-<job-id>-<restart-count>/` by default. Set `POINTNET_RESULTS_DIR` to use another shared directory.
+## Running Focused Tuning on Hábrók
+
+From the Hábrók checkout, load `uv` and create the environment. Pass shared paths to the baked Hugging Face datasets and keep each run's output on shared storage. PointNet requires the `pointcloud` feature and CNN–GRU requires `heatmap`.
+
+```bash
+module load uv
+uv sync --locked --no-dev --python 3.12
+
+sbatch --array=1-4 scripts/habrok/pointnet-tune.sh focused /path/to/baked-dataset results/focused-pointnet
+sbatch --array=1-4 scripts/habrok/rnn-tune.sh focused /path/to/baked-heatmaps results/focused-rnn
+```
+
+Each array task runs one outer fold with 16 workers by default and stages the dataset in `$TMPDIR`. To resume, resubmit the unfinished fold indices with the same dataset, preset, and output directory. Once all four tasks finish, generate the reports.
+
+```bash
+.venv/bin/python main.py tune-focused summarize --out-dir results/focused-pointnet
+.venv/bin/python main.py tune-focused summarize --out-dir results/focused-rnn
+```
 
 ## Running on the Remote GPU PC
 
@@ -216,7 +220,7 @@ scripts/remote_pc/push-data.sh
 
 # Typical run cycle
 scripts/remote_pc/push-code.sh
-scripts/remote_pc/train.sh tune 'tune.grid=[{model.arch.hidden: 64}, {model.arch.hidden: 128, training.lr: 0.0003}]'
+scripts/remote_pc/train.sh tune-focused run --model rnn --baked-dir data/baked/floor_posture --out-dir results/focused-rnn
 scripts/remote_pc/logs.sh -f
 scripts/remote_pc/fetch-results.sh
 ```
@@ -226,7 +230,7 @@ Use `status.sh` to check GPU/job state and `stop.sh` to terminate running jobs. 
 ## Repository Layout
 
 ```text
-main.py                 CLI entry point (record, bake, annotate, audit, cv, tune, train-final, report)
+main.py                 CLI entry point (record, bake, annotate, audit, cv, tune-focused, train-final, report)
 config/                 YAML defaults (data.yaml, train.yaml, models/<name>.yaml) and TI radar cfgs (radar/) -> config/README.md
 data/                   raw/ (Git LFS), annotations/ (tracked CSVs), baked/ (gitignored)
 src/
