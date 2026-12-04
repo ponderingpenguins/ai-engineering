@@ -1,0 +1,38 @@
+training:
+  batch_size: 32
+  class_weights: true
+  oversample_ratio: null
+  epochs: 30
+  patience: 5
+  evals_per_epoch: 1
+
+grid:
+  learning_rate: [0.0001, 0.0002, 0.0003, 0.0005, 0.001, 0.002, 0.003, 0.005]
+  weight_decay: [0, 0.000001, 0.00001, 0.0001, 0.0003, 0.001, 0.003, 0.01]
+  dropout: [0.20, 0.35, 0.50, 0.60]
+  size: [64, 128, 192, 256]
+
+models:
+  pointnet:
+    fixed: {point_dropout: 0.20}
+    augmentations:
+      point_drop: {nominal: 0.30, strengths: [0.10, 0.20, 0.30, 0.40], unit: probability}
+      jitter: {nominal: 0.05, strengths: [0.01, 0.025, 0.05, 0.075, 0.10], unit: feature std}
+      shift_m: {nominal: 0.30, strengths: [0.275, 0.30, 0.325], unit: m}
+      height_m: {nominal: 0.20, strengths: [0.175, 0.20, 0.225], unit: m}
+      tilt_deg: {nominal: 5, strengths: [4, 5, 6], unit: degrees}
+      yaw_deg: {nominal: 180, strengths: [160, 170, 180], unit: degrees}
+      mirror: {nominal: true, unit: toggle}
+      ghost_points: {nominal: 2, strengths: [0.5, 1, 2, 3], unit: mean points per window}
+      snr_jitter_db: {nominal: 2, strengths: [0.5, 1, 2, 3], unit: dB}
+      doppler_reverse: {nominal: true, unit: toggle}
+      localization_range_std_m: {nominal: 0.06, strengths: [0.05, 0.06, 0.07], unit: m}
+      localization_angle_std_deg: {nominal: 3, strengths: [2.5, 3, 3.5], unit: degrees}
+  rnn:
+    fixed: {feature_dropout: 0.30, feat_dim: 64}
+    augmentations:
+      noise: {nominal: 0.05, strengths: [0.01, 0.025, 0.05, 0.10, 0.20], unit: feature std}
+      range_shift_bins: {nominal: 13, strengths: [12, 13, 14], unit: bins}
+      floor_jitter: {nominal: 50, strengths: [45, 50, 55], unit: raw heatmap units}
+      time_reverse: {nominal: true, unit: toggle}
+      doppler_reverse: {nominal: true, unit: toggle}

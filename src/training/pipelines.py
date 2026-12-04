@@ -69,7 +69,7 @@ class _PreparedData:
     stamp: str
 
 
-def _prepare_data(cfg: RunConfig, root: Path) -> _PreparedData:
+def _prepare_data(cfg: RunConfig, root: Path, *, window_ids: list[tuple[str, int]] | None = None) -> _PreparedData:
     """Load and preprocess baked frames, then build and describe labelled windows."""
     path = root / cfg.paths.baked_dir  # Absolute paths pass through unchanged.
     if not path.is_dir():
@@ -79,7 +79,7 @@ def _prepare_data(cfg: RunConfig, root: Path) -> _PreparedData:
     windowing = cfg.windowing.signature()
     input_type = MODEL_CLASSES[cfg.model.name].input_type
     x, y, groups, coverage = build_windows(
-        ds, cfg.windowing, input_type, max_per_person=cfg.cv.max_windows_per_person, seed=cfg.seed,
+        ds, cfg.windowing, input_type, max_per_person=cfg.cv.max_windows_per_person, seed=cfg.seed, window_ids=window_ids,
     )
     timing = window_timing(ds, cfg.windowing.window_len, cfg.windowing.stride)
     logger.info(
