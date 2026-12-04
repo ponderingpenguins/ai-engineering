@@ -28,8 +28,9 @@ case "$mode" in
                 tune.finalists=2 tune.additional_seeds=1)
         ;;
     full) budget=() ;;
+    focused) ;;
     *)
-        printf 'Usage: sbatch scripts/habrok/%s-tune.sh {pilot|full} [baked_dataset_dir]\n' "$model" >&2
+        printf 'Usage: sbatch scripts/habrok/%s-tune.sh {pilot|full|focused} [baked_dataset_dir] [focused_output_dir]\n' "$model" >&2
         exit 2
         ;;
 esac
@@ -69,6 +70,16 @@ job="${SLURM_JOB_ID:?Missing Slurm job ID}"
 out="$results/$model-$job-${SLURM_RESTART_COUNT:-0}"
 local_data=$(mktemp -d "${TMPDIR:?Hábrók job-local storage is required}/$model-$job.XXXXXX")
 cp -a -- "$baked/." "$local_data/"
+
+if [[ "$mode" == focused ]]; then
+    out="${4:?Pass a stable output directory for the focused run}"
+    fold=()
+    if [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]]; then fold=(--fold "$SLURM_ARRAY_TASK_ID"); fi
+    exec srun --ntasks=1 --cpus-per-task="$cpus" --cpu-bind=cores \
+        "$python" -u main.py tune-focused run --model "$model" --baked-dir "$local_data" \
+        --out-dir "$out" --workers "$workers" "${fold[@]}"
+fi
+
 mkdir -p -- "$out"
 
 printf '%s %s | %s workers x %s CPU threads | %s\n' "$model" "$mode" "$workers" "$threads" "$out"
