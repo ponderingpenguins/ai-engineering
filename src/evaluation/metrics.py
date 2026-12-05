@@ -1,10 +1,10 @@
 """Score classification predictions against a consistent set of labels.
 
-Compute accuracy, macro F1 and per-class precision, recall, F1 and support.
+Compute accuracy, F1 averages and per-class precision, recall, F1 and support.
 Undefined precision, recall or F1 values are None; support is always a count.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 import numpy as np
 
@@ -60,6 +60,36 @@ def macro_f1(y_true: Labels, y_pred: Labels, classes: Labels | None = None) -> f
     return float(np.mean(f1s)) if f1s else None
 
 
+def micro_f1(y_true: Labels, y_pred: Labels, classes: Labels | None = None) -> float | None:
+    """Compute F1 from class counts pooled before averaging."""
+    true, pred = np.asarray(y_true), np.asarray(y_pred)
+    matches = true == pred
+    if classes is None:
+        total = len(true) + len(pred)
+    else:
+        counted_true, counted_pred = np.isin(true, classes), np.isin(pred, classes)
+        matches &= counted_true
+        total = int(counted_true.sum() + counted_pred.sum())
+    return 2 * int(matches.sum()) / total if total else None
+
+
+def support_weighted_f1(values: Iterable[tuple[float | None, float | None]]) -> float | None:
+    """Average class F1 scores using their true-label support."""
+    total = weighted = 0.0
+    for f1, support in values:
+        if support:
+            if f1 is None:
+                return None
+            total += support
+            weighted += support * f1
+    return weighted / total if total else None
+
+
+def weighted_f1(y_true: Labels, y_pred: Labels, classes: Labels | None = None) -> float | None:
+    """Compute support-weighted F1 over the requested labels."""
+    return support_weighted_f1((row["f1"], row["support"]) for row in per_class(y_true, y_pred, classes).values())
+
+
 def accuracy(y_true: Labels, y_pred: Labels, classes: Labels | None = None) -> float:
     """Return the fraction of matching labels for aligned, non-empty input arrays.
 
@@ -70,15 +100,18 @@ def accuracy(y_true: Labels, y_pred: Labels, classes: Labels | None = None) -> f
 
 
 def scores(y_true: Labels, y_pred: Labels, classes: Labels) -> dict[str, float | int | None]:
-    """Return accuracy, macro F1 and flattened per-class precision, recall and support.
+    """Return accuracy, F1 averages and flattened per-class precision, recall and support.
 
     Per-class F1 is available through per_class; it is not included in this mapping.
     """
+    class_scores = per_class(y_true, y_pred, classes)
     result: dict[str, float | int | None] = {
         "accuracy": accuracy(y_true, y_pred),
+        "micro_f1": micro_f1(y_true, y_pred, classes),
         "macro_f1": macro_f1(y_true, y_pred, classes),
+        "weighted_f1": support_weighted_f1((row["f1"], row["support"]) for row in class_scores.values()),
     }
-    for label, row in per_class(y_true, y_pred, classes).items():
+    for label, row in class_scores.items():
         result[f"{label}_precision"] = row["precision"]
         result[f"{label}_recall"] = row["recall"]
         result[f"{label}_support"] = row["support"]

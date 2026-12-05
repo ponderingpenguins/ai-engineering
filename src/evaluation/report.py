@@ -9,8 +9,32 @@ import json
 from pathlib import Path
 
 from evaluation.plots import plot_fold_curves, plot_mean_curves
-from evaluation.metrics import fmt
+from evaluation.metrics import fmt, support_weighted_f1
 from evaluation.records import RunResults
+
+F1_HEADERS = ["Micro F1", "Macro F1", "Weighted F1"]
+
+
+def _f1_cells(metrics: dict[str, float | int | None], weighted: float | None) -> list[str]:
+    return [fmt(metrics.get("micro_f1", metrics.get("accuracy"))), fmt(metrics.get("macro_f1")),
+            fmt(metrics.get("weighted_f1", weighted))]
+
+
+def _legacy_person_weighted_f1(row: dict[str, float | int | None], classes: list[str]) -> float | None:
+    values = []
+    for label in classes:
+        support = row.get(f"{label}_support")
+        if support is None:
+            return None
+        if support:
+            precision, recall = row.get(f"{label}_precision"), row.get(f"{label}_recall")
+            if recall == 0 or precision == 0:
+                values.append((0.0, support))
+            elif recall is None or precision is None:
+                return None
+            else:
+                values.append((2 * precision * recall / (precision + recall), support))
+    return support_weighted_f1(values)
 
 
 def _table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -138,8 +162,9 @@ def write_report(results: RunResults, out_dir: Path) -> Path:
     lines = ["# Training report", "", *_settings(results), "", *_coverage(results), "## Pooled results", "",
              "Scored once over the held-out predictions of all folds together. This is the headline number.", ""]
     pooled = results.pooled
-    lines += _table(["Accuracy", "Macro F1", "Windows"],
-                    [[fmt(pooled.metrics.get("accuracy")), fmt(pooled.metrics.get("macro_f1")), str(pooled.n)]])
+    pooled_weighted = support_weighted_f1((row.get("f1"), row.get("support")) for row in pooled.per_class.values())
+    lines += _table(["Accuracy", *F1_HEADERS, "Windows"],
+                    [[fmt(pooled.metrics.get("accuracy")), *_f1_cells(pooled.metrics, pooled_weighted), str(pooled.n)]])
     lines += _table(["Class", "Precision", "Recall", "F1", "Support"],
                     [[c, fmt(r["precision"]), fmt(r["recall"]), fmt(r["f1"]), str(r["support"])]
                      for c, r in pooled.per_class.items()])
@@ -148,23 +173,27 @@ def write_report(results: RunResults, out_dir: Path) -> Path:
         lines += _tuning(results)
 
     lines += ["## Per fold", "", "N/A means undefined, e.g. the class has no windows in that fold.", ""]
-    header = ["Fold", "Test", "Val", "Test windows", "Accuracy", "Macro F1", *[f"Recall {c}" for c in classes],
+    header = ["Fold", "Test", "Val", "Test windows", "Accuracy", *F1_HEADERS, *[f"Recall {c}" for c in classes],
               "Best step", "Stopped"]
     rows = []
     for fold in folds:
         history, per_class = fold.history, fold.per_class
         stopped = "early" if history and history.stopped_early else ("max epochs" if history else "-")
+        weighted = support_weighted_f1((row.get("f1"), row.get("support")) for row in per_class.values())
         rows.append([str(fold.fold), "+".join(fold.test_groups), "+".join(fold.val_groups) or "-",
-                     str(fold.n_test), fmt(fold.metrics.get("accuracy")), fmt(fold.metrics.get("macro_f1")),
+                     str(fold.n_test), fmt(fold.metrics.get("accuracy")), *_f1_cells(fold.metrics, weighted),
                      *[fmt(per_class.get(c, {}).get("recall")) + f" (n={per_class.get(c, {}).get('support', 0)})"
                        for c in classes],
                      "-" if history is None or history.best_step is None else str(history.best_step), stopped])
     lines += _table(header, rows)
 
     lines += ["## Per person", "", "How each held-out person does, with the number of windows behind each recall.", ""]
-    lines += _table(["Person", "Windows", *[f"Recall {c} (n)" for c in classes]],
-                    [[person, str(row["n"]), *[f"{fmt(row.get(f'{c}_recall'))} ({row.get(f'{c}_support', 0)})" for c in classes]]
-                     for person, row in results.per_person.items()])
+    rows = []
+    for person, row in results.per_person.items():
+        weighted = _legacy_person_weighted_f1(row, classes) if "weighted_f1" not in row else None
+        rows.append([person, str(row["n"]), *_f1_cells(row, weighted),
+                     *[f"{fmt(row.get(f'{c}_recall'))} ({row.get(f'{c}_support', 0)})" for c in classes]])
+    lines += _table(["Person", "Windows", *F1_HEADERS, *[f"Recall {c} (n)" for c in classes]], rows)
 
     if any(path for _, path in figures):
         lines += ["## Loss curves", ""]

@@ -1,6 +1,6 @@
 """Run radar data preparation, training, annotation and reporting commands.
 
-Commands: cv, tune, train-final, bake, report, annotate, audit, record.
+Commands: cv, tune, tune-focused, train-final, bake, report, annotate, audit, record.
 Defaults: config/data.yaml, config/train.yaml and config/models/<name>.yaml.
 Command-line key=value overrides take precedence, see README.md for examples.
 """
@@ -22,6 +22,7 @@ TOOL_COMMANDS = {
     "annotate": "annotation_tool.__main__",
     "audit": "evaluation.annotation_audit",
     "record": "vt_radar.main",
+    "tune-focused": "training.tuning_focused",
 }
 
 
@@ -42,7 +43,7 @@ def main() -> None:
     args, overrides = parser.parse_known_args()
     try:
         cfg = load_run_config(REPO, overrides)
-        if args.command == "tune" and not cfg.tune.grid:
+        if args.command == "tune" and cfg.tune.strategy == "grid" and not cfg.tune.grid:
             raise ValueError("tune requires a non-empty tune.grid")
     except (TypeError, ValueError, OmegaConfBaseException) as error:
         parser.error(str(error))

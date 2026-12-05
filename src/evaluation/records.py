@@ -20,6 +20,7 @@ class InnerFold:
     best_epoch: int | None
     val_loss: float
     macro_f1: float | None
+    seed: int | None = None
 
 
 @dataclass

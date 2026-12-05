@@ -300,6 +300,7 @@ def _build_windows(
     ds: Dataset, windowing: WindowConfig, input_type: str, *,
     max_per_person: int | None = None, seed: int = 0, shape: tuple[int, int] = HEATMAP_SHAPE,
     relabel: Callable[[np.ndarray], np.ndarray] | None = None,
+    window_ids: list[tuple[str, int]] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, WindowCoverage]:
     """Filter, label and optionally cap windows before constructing model inputs."""
     if input_type not in INPUT_TYPES:
@@ -315,6 +316,9 @@ def _build_windows(
         keep = limit_per_group(y, groups, max_per_person, seed)
         window_frames, y, groups = window_frames[keep], y[keep], groups[keep]
     x = build_window_inputs(frames_ds, window_frames, input_type, shape, windowing.max_points)
+    if window_ids is not None:
+        starts = meta.iloc[window_frames[:, 0]]
+        window_ids.extend((str(recording), int(index)) for recording, index in zip(starts.recording, starts.capture_idx))
     coverage.windows_kept = len(y)
     coverage.log_summary(windowing.target)
     return x, y, groups, coverage
@@ -361,6 +365,7 @@ def make_windows(
 
 def build_windows(
     ds: Dataset, windowing: WindowConfig, input_type: str, *, max_per_person: int | None = None, seed: int = 0,
+    window_ids: list[tuple[str, int]] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, WindowCoverage]:
     """Build configured windows and report how many frames and windows were kept.
 
@@ -370,9 +375,10 @@ def build_windows(
         input_type: heatmap, pointcloud or none.
         max_per_person: Optional window cap for quick checks.
         seed: Seed for sampling when a cap is applied.
+        window_ids: Optional destination for recording and capture-start pairs.
 
     Returns:
         Float32 model inputs, string labels (N,), person names (N,), and coverage.
         See build_window_inputs for input shapes.
     """
-    return _build_windows(ds, windowing, input_type, max_per_person=max_per_person, seed=seed)
+    return _build_windows(ds, windowing, input_type, max_per_person=max_per_person, seed=seed, window_ids=window_ids)

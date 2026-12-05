@@ -19,7 +19,7 @@ from data.resample import RandomOversampler
 from models.model import BaseModel
 from config.training import TrainingConfig
 from training.fitting import BatchAugment, FitConfig, fit_fold
-from evaluation.metrics import accuracy, fmt, macro_f1, per_class, scores
+from evaluation.metrics import accuracy, fmt, macro_f1, micro_f1, per_class, scores, weighted_f1
 from evaluation.records import FoldResult, Pooled, RunResults
 from evaluation.report import write_report
 from training.splitting import GroupKFoldSplitter, validation_split
@@ -36,7 +36,9 @@ class CrossValidator:
 
     make_model: Callable[[], BaseModel]  # Create a fresh model for each untuned fold.
     splitter: GroupKFoldSplitter = field(default_factory=GroupKFoldSplitter)
-    metrics: dict[str, Metric] = field(default_factory=lambda: {"accuracy": accuracy, "macro_f1": macro_f1})
+    metrics: dict[str, Metric] = field(default_factory=lambda: {
+        "accuracy": accuracy, "micro_f1": micro_f1, "macro_f1": macro_f1, "weighted_f1": weighted_f1,
+    })
     out_dir: Path | None = None  # Optional destination for results, checkpoints and reports.
     config: dict[str, Any] | None = None  # Run settings saved with the results.
     windowing: dict[str, Any] | None = None  # Window signature stored in each checkpoint.
@@ -75,7 +77,8 @@ class CrossValidator:
 
             tuning = None
             if self.tuner is not None:  # Choose settings and epochs using training people only.
-                tuning = self.tuner.tune(x, y, groups, train, classes)
+                refinement_path = None if self.out_dir is None else self.out_dir / f"refinements-fold-{i:02d}.json"
+                tuning = self.tuner.tune(x, y, groups, train, classes, refinement_path=refinement_path)
                 fit_idx, val_idx = train, None
             else:  # Optionally reserve one training person for early stopping.
                 fit_idx, val_idx = validation_split(train, groups, self.seed + i) if self.validate else (train, None)
