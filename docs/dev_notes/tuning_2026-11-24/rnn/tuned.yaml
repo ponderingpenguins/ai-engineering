@@ -1,0 +1,14 @@
+model: rnn
+task:
+  target: lying_annotation
+  collapse_lying: true
+  window_len: 16
+  label_rule: any_lying
+  max_points: 128
+setting:
+  hidden: 128
+  lr: 0.0003
+epochs: 9
+wins: 3
+of_folds: 4
+mean_val_loss: 0.47201927622277445
