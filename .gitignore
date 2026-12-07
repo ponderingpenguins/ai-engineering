@@ -246,3 +246,13 @@ docs/report/*/*.log
 # Generated datasets and derived outputs (including identifiable camera frames)
 data/baked/
 recording/
+
+# Track the two focused Hábrók runs.
+!/results/
+/results/*
+!/results/habrok/
+/results/habrok/*
+!/results/habrok/focused-pointnet/
+!/results/habrok/focused-pointnet/**
+!/results/habrok/focused-rnn/
+!/results/habrok/focused-rnn/**
