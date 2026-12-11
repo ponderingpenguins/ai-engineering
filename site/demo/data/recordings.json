@@ -1,0 +1,32 @@
+[
+ {
+  "name": "a",
+  "minutes": 6.0,
+  "lying_share": 0.95,
+  "accuracy": {
+   "rnn": 0.941,
+   "pointnet": 0.747
+  },
+  "windows": 221
+ },
+ {
+  "name": "b",
+  "minutes": 5.3,
+  "lying_share": 0.438,
+  "accuracy": {
+   "rnn": 0.573,
+   "pointnet": 0.598
+  },
+  "windows": 199
+ },
+ {
+  "name": "c",
+  "minutes": 5.7,
+  "lying_share": 0.529,
+  "accuracy": {
+   "rnn": 0.749,
+   "pointnet": 0.649
+  },
+  "windows": 211
+ }
+]

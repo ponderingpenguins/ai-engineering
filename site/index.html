@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valtes - Sleep monitoring without a camera</title>
+<meta name="description" content="Valtes watches over sleep with a radar above the bed. No camera, nothing to wear, nothing to charge. Try the live demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07061a;
+    --ink: #f6f3ff;
+    --muted: #a9a3d6;
+    --pink: #ff3d9a;
+    --amber: #ffb800;
+    --mint: #36f1cd;
+    --violet: #7a5cff;
+    --card: rgba(255,255,255,.045);
+    --line: rgba(255,255,255,.12);
+    --grad: linear-gradient(90deg, var(--pink), var(--amber) 35%, var(--mint) 70%, var(--violet));
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  html, body { background: var(--bg); color: var(--ink); font-family: 'Space Grotesk', system-ui, sans-serif; }
+  body { overflow-x: hidden; overflow-x: clip; }   /* clip does not create a scroll box, so pinning keeps working */
+  body::before { /* soft colour glow behind everything */
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(60vw 50vh at 20% 30%, rgba(122,92,255,.28), transparent 70%),
+      radial-gradient(50vw 45vh at 85% 25%, rgba(255,61,154,.20), transparent 70%),
+      radial-gradient(60vw 40vh at 55% 95%, rgba(54,241,205,.16), transparent 70%);
+  }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; pointer-events: none; }
+  main, footer { position: relative; z-index: 2; }
+  a { color: inherit; }
+  .grad { background: var(--grad); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: slide 6s linear infinite; }
+  @keyframes slide { to { background-position: -200% 0; } }
+
+  /* ---------- header ---------- */
+  header.top { position: fixed; z-index: 10; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: clamp(14px, 2vw, 26px) clamp(18px, 3vw, 40px); transition: background .4s, backdrop-filter .4s; }
+  header.top.scrolled { background: linear-gradient(rgba(7,6,26,.85), rgba(7,6,26,0)); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .brand { font-weight: 700; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; }
+  .navlinks { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); }
+  .navlink { color: var(--muted); text-decoration: none; font-weight: 500; transition: color .25s; }
+  .navlink:hover { color: var(--ink); }
+  .cta { font: inherit; font-weight: 500; color: var(--bg); background: var(--ink); border: 0; padding: .7rem 1.2rem; border-radius: 999px; cursor: pointer; text-decoration: none; display: inline-block; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .cta:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 30px rgba(255,61,154,.55); }
+  .cta:active { transform: scale(.97); }
+  .cta.big { font-size: 1.15rem; padding: 1.05rem 1.9rem; background: var(--grad); color: #0a0820; font-weight: 700; }
+  .ghost { color: var(--ink); text-decoration: none; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 2px; transition: border-color .3s, color .3s; }
+  .ghost:hover { border-color: var(--mint); color: var(--mint); }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(18px, 3vw, 40px); padding-top: 90px; }
+  .bottom { display: flex; flex-direction: column; gap: clamp(14px, 2vw, 26px); }
+  h1 { font-weight: 700; line-height: .86; letter-spacing: -.055em; font-size: clamp(3.4rem, 10.6vw, 15rem); white-space: nowrap; }
+  h1 .w { display: inline-block; overflow: hidden; padding-bottom: .08em; margin-right: .12em; }
+  h1 .w > span { display: inline-block; will-change: transform; }
+  .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
+  .sub-wrap { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; }
+  .sub { max-width: 40ch; font-size: clamp(1rem, 1.45vw, 1.3rem); color: var(--muted); line-height: 1.4; }
+  .sub b { color: var(--ink); font-weight: 500; }
+  .state { display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
+
+  .seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 999px; background: rgba(255,255,255,.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.14); }
+  .seg button { position: relative; z-index: 1; font: inherit; font-weight: 500; color: var(--muted); background: none; border: 0; padding: .65rem 1.6rem; border-radius: 999px; cursor: pointer; transition: color .3s; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { color: var(--bg); }
+  .seg .pill { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 999px; background: linear-gradient(90deg, var(--mint), var(--amber)); transition: transform .6s cubic-bezier(.7,0,.2,1), background .6s; }
+  .seg[data-state="up"] .pill, .seg[data-state="next"] .pill { transform: translateX(100%); background: linear-gradient(90deg, var(--amber), var(--pink)); }
+
+  /* ---------- generic sections ---------- */
+  .sec { position: relative; padding: clamp(90px, 14vw, 190px) clamp(18px, 4vw, 60px); max-width: 1500px; margin: 0 auto; }
+  .eyebrow { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.2rem; }
+  h2 { font-weight: 700; letter-spacing: -.045em; line-height: .95; font-size: clamp(2.6rem, 7.2vw, 7rem); max-width: 16ch; }
+  .lead { color: var(--muted); font-size: clamp(1.05rem, 1.6vw, 1.45rem); line-height: 1.45; max-width: 46ch; margin-top: 1.6rem; }
+  .lead b { color: var(--ink); font-weight: 500; }
+  .card { position: relative; border-radius: 28px; padding: clamp(22px, 3vw, 40px); background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(14px); transition: transform .4s cubic-bezier(.2,.8,.2,1), border-color .4s, box-shadow .4s; transform-style: preserve-3d; }
+
+  /* ---------- 2 problem ---------- */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 28px); margin-top: clamp(40px, 6vw, 80px); }
+  .pair .card { min-height: clamp(380px, 38vw, 520px); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; overflow: hidden; }
+  .pair h3 { font-size: clamp(1.7rem, 3vw, 2.8rem); letter-spacing: -.035em; line-height: 1; }
+  .pair p { color: var(--muted); font-size: clamp(1rem, 1.3vw, 1.2rem); line-height: 1.45; margin-top: .9rem; max-width: 34ch; }
+  .pair .card:hover { border-color: rgba(255,255,255,.3); box-shadow: 0 30px 80px -30px var(--glow, rgba(255,61,154,.5)); }
+  .visual { flex: 1; display: grid; place-items: center; min-height: 150px; }
+  .lens { position: relative; width: clamp(120px, 14vw, 180px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a2f7a, #0b0a24 70%); box-shadow: 0 0 0 10px rgba(255,255,255,.05), 0 0 0 11px var(--line), 0 0 60px rgba(255,61,154,.35); display: grid; place-items: center; transition: box-shadow .4s; }
+  .lens::before { content: ''; position: absolute; inset: 14%; border-radius: 50%; background: conic-gradient(from 90deg, var(--violet), var(--pink), var(--amber), var(--violet)); opacity: .75; filter: blur(.5px); }
+  .lens i { position: relative; width: 34%; aspect-ratio: 1; border-radius: 50%; background: #05041a; box-shadow: inset 0 0 0 3px rgba(255,255,255,.18); transform: translate(var(--tx, 0px), var(--ty, 0px)); transition: transform .12s linear; }
+  .lens i::after { content: ''; position: absolute; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #fff; top: 18%; left: 22%; opacity: .85; }
+  .rec { position: absolute; top: clamp(18px, 2.4vw, 32px); right: clamp(18px, 2.4vw, 32px); font-size: .78rem; letter-spacing: .12em; display: flex; align-items: center; gap: .45rem; color: #ffb3d4; }
+  .rec::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #ff2d6f; box-shadow: 0 0 12px #ff2d6f; animation: blink 1.1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .1; } }
+  .batt { width: clamp(180px, 22vw, 260px); }
+  .batt-body { position: relative; height: clamp(74px, 8vw, 100px); border: 4px solid rgba(255,255,255,.75); border-radius: 18px; padding: 6px; }
+  .batt-body::after { content: ''; position: absolute; right: -14px; top: 28%; width: 9px; height: 44%; border-radius: 0 5px 5px 0; background: rgba(255,255,255,.75); }
+  .batt-fill { height: 100%; width: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--mint), var(--amber)); transform-origin: left; }
+  .batt.low .batt-fill { background: linear-gradient(90deg, var(--pink), #ff7a59); }
+  .batt-num { margin-top: 1rem; font-size: clamp(2rem, 3.4vw, 3.2rem); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .batt.low .batt-num { color: var(--pink); }
+  .batt-hint { color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+  .closer { margin-top: clamp(30px, 4vw, 56px); font-size: clamp(1.3rem, 2.4vw, 2.2rem); letter-spacing: -.02em; max-width: 30ch; line-height: 1.15; }
+
+  /* ---------- 3 privacy slider ---------- */
+  .privacy { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(30px, 5vw, 80px); align-items: center; }
+  .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 28px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 40px 120px -40px rgba(122,92,255,.7); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+  .frame img.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .frame .radar { position: absolute; inset: 0; background: #05041a; clip-path: inset(0 0 0 50%); }
+  .frame .radar canvas { width: 100%; height: 100%; display: block; }
+  .divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; z-index: 3; }
+  .divider::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: linear-gradient(var(--pink), var(--amber), var(--mint)); box-shadow: 0 0 20px var(--pink); }
+  .grip { position: absolute; top: 50%; left: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-weight: 700; box-shadow: 0 8px 30px rgba(0,0,0,.5), 0 0 0 6px rgba(255,255,255,.15); outline: none; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .frame:hover .grip, .grip:focus-visible { transform: scale(1.12); }
+  .tag { position: absolute; top: 14px; z-index: 4; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; padding: .45rem .8rem; border-radius: 999px; background: rgba(7,6,26,.65); backdrop-filter: blur(8px); border: 1px solid var(--line); pointer-events: none; }
+  .tag.l { left: 14px; } .tag.r { right: 14px; }
+  .caption { margin-top: 1rem; color: var(--muted); font-size: .9rem; text-align: center; }
+  .no-webgl .frame .radar { background: repeating-radial-gradient(circle at 50% 50%, rgba(122,92,255,.5) 0 2px, transparent 2px 14px), #05041a; }
+
+  /* ---------- 4 install ---------- */
+  .install-head { margin-bottom: clamp(30px, 5vw, 60px); }
+  .steps-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 60px); }
+  .sticky { position: relative; height: 62vh; align-self: start; }   /* pinned by ScrollTrigger, see script */
+  .steps-wrap { padding-bottom: 12vh; }
+  .sticky canvas { width: 100%; height: 100%; display: block; }
+  .dots-prog { position: absolute; left: 0; bottom: 0; display: flex; gap: 10px; }
+  .dots-prog i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); transition: background .4s, transform .4s, box-shadow .4s; }
+  .dots-prog i.on { background: var(--mint); transform: scale(1.5); box-shadow: 0 0 14px var(--mint); }
+  .step { min-height: 72vh; display: flex; flex-direction: column; justify-content: center; opacity: .28; transition: opacity .5s; }
+  .step.on { opacity: 1; }
+  .step h3 { font-size: clamp(2rem, 4.2vw, 4rem); letter-spacing: -.04em; line-height: 1; }
+  .step p { color: var(--muted); font-size: clamp(1.05rem, 1.5vw, 1.35rem); margin-top: 1rem; max-width: 30ch; line-height: 1.4; }
+  .step small { color: var(--mint); letter-spacing: .12em; text-transform: uppercase; font-size: .78rem; margin-bottom: 1rem; }
+
+  /* ---------- 5 today / next ---------- */
+  .today-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; }
+  .timeline-card { margin-top: clamp(30px, 4vw, 56px); }
+  .timeline { position: relative; display: flex; gap: clamp(2px, .4vw, 6px); padding-top: 14px; }
+  .slot { flex: 1; aspect-ratio: 1; min-width: 0; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--c, var(--mint)); box-shadow: 0 0 calc(var(--g, 1) * 14px) var(--c, var(--mint)); transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .4s, background .4s, opacity .4s; }
+  .slot.out { background: transparent; box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); }
+  .slot:hover, .slot:focus-visible, .slot.hl { transform: scale(1.35); outline: none; z-index: 2; }
+  .slot.night-up { box-shadow: inset 0 0 0 2px var(--pink); }
+  [data-mode="next"] .slot.night-up { background: var(--pink); box-shadow: 0 0 18px var(--pink); }
+  .axis { position: relative; height: 1.6rem; margin-top: .9rem; color: var(--muted); font-size: .78rem; }
+  .axis span { position: absolute; transform: translateX(-50%); }
+  .tip { position: absolute; top: -34px; left: 0; padding: .35rem .7rem; border-radius: 999px; font-size: .78rem; white-space: nowrap; background: var(--ink); color: var(--bg); pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity .2s, transform .2s; z-index: 5; }
+  .tip.on { opacity: 1; transform: translate(-50%, 0); }
+  .events { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.4rem; min-height: 2.4rem; }
+  .chip { font: inherit; font-size: .85rem; color: var(--ink); background: rgba(54,241,205,.1); border: 1px solid rgba(54,241,205,.35); padding: .4rem .8rem; border-radius: 999px; cursor: default; }
+  .chip b { font-weight: 500; color: var(--mint); margin-right: .4rem; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.6vw, 22px); margin-top: clamp(14px, 2vw, 22px); }
+  .stat { position: relative; border-radius: 24px; padding: clamp(18px, 2.2vw, 30px); border: 1px dashed rgba(255,255,255,.25); transition: all .6s cubic-bezier(.2,.8,.2,1); opacity: .55; }
+  [data-mode="next"] .stat { opacity: 1; border-style: solid; border-color: rgba(255,61,154,.5); background: rgba(255,61,154,.07); }
+  .stat .badge { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+  .stat strong { display: block; font-size: clamp(2rem, 3.6vw, 3.6rem); letter-spacing: -.04em; margin: .5rem 0 .2rem; font-variant-numeric: tabular-nums; }
+  .stat span.l { color: var(--muted); }
+
+  /* ---------- 6 how ---------- */
+  .flow { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 1.6vw, 22px); margin-top: clamp(50px, 7vw, 90px); }
+  .flow::before { content: ''; position: absolute; left: 0; right: 0; top: -26px; height: 6px; background-image: radial-gradient(circle, var(--mint) 2px, transparent 2.5px); background-size: 16px 6px; animation: flow 1.4s linear infinite; opacity: .8; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  @keyframes flow { to { background-position-x: 16px; } }
+  .fstep { --c: var(--mint); }
+  .fstep:nth-child(2) { --c: var(--amber); } .fstep:nth-child(3) { --c: var(--pink); } .fstep:nth-child(4) { --c: var(--violet); }
+  .fstep:hover { transform: translateY(-8px); border-color: var(--c); box-shadow: 0 30px 70px -30px var(--c); }
+  .fstep .n { font-size: clamp(3rem, 5vw, 5rem); font-weight: 700; letter-spacing: -.05em; line-height: 1; color: var(--c); }
+  .fstep h3 { font-size: clamp(1.2rem, 1.7vw, 1.6rem); letter-spacing: -.02em; margin: 1rem 0 .6rem; line-height: 1.1; }
+  .fstep p { color: var(--muted); line-height: 1.45; font-size: .98rem; }
+  .fstep .chips { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; }
+  .fstep .chips span { font-size: .8rem; padding: .3rem .7rem; border-radius: 999px; border: 1px solid var(--line); }
+  .foot-note { margin-top: 1.6rem; color: var(--muted); font-size: .85rem; }
+
+  /* ---------- 7 join ---------- */
+  .join { text-align: center; position: relative; overflow: hidden; border-radius: 40px; padding: clamp(60px, 10vw, 140px) clamp(20px, 4vw, 60px); border: 1px solid var(--line); background:
+      radial-gradient(60% 80% at 15% 20%, rgba(255,61,154,.35), transparent 70%),
+      radial-gradient(60% 80% at 85% 30%, rgba(54,241,205,.28), transparent 70%),
+      radial-gradient(70% 90% at 50% 110%, rgba(122,92,255,.45), transparent 70%), rgba(255,255,255,.03); }
+  .join h2 { max-width: 14ch; margin: 0 auto; }
+  .join .lead { margin: 1.6rem auto 2.4rem; }
+  .join .msg { margin-top: 1.2rem; min-height: 1.4rem; color: var(--amber); }
+  .join canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .9; }
+  .join > *:not(canvas) { position: relative; }
+  footer { padding: 40px clamp(18px, 4vw, 60px) 60px; display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; max-width: 1500px; margin: 0 auto; flex-wrap: wrap; gap: 1rem; }
+
+
+  /* ---------- phone ---------- */
+  @media (max-width: 860px) {
+    .pair, .privacy, .stats { grid-template-columns: 1fr; }
+    .steps-wrap { display: block; }          /* sticky needs the full-height parent, not a grid row */
+    .flow { grid-template-columns: 1fr 1fr; }
+    .flow::before { display: none; }
+    .sticky { height: 26vh; z-index: 3; background: linear-gradient(var(--bg) 78%, transparent); }
+    .steps-wrap { padding-bottom: 6vh; }
+    .dots-prog { display: none; }
+    .step { min-height: 52vh; }
+    .eyebrow { margin-bottom: .9rem; }
+  }
+  @media (max-width: 700px) {
+    h1 { white-space: normal; font-size: clamp(3.4rem, 19vw, 7rem); }
+    .row { flex-direction: column; align-items: flex-start; }
+    .state { align-items: flex-start; }
+    .tag { font-size: .62rem; }
+    .grip { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+    .flow { grid-template-columns: 1fr; }
+    .join { border-radius: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grad, .rec::before, .flow::before { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="top" id="top">
+  <a class="brand" href="#">Valtes</a>
+  <span class="navlinks"><a class="navlink" href="slides/">Slides</a><a class="cta" href="demo/">Try the live demo</a></span>
+</header>
+
+<main>
+  <!-- 1 - hero -->
+  <section class="hero">
+    <div class="bottom">
+      <h1 aria-label="What's the point?">
+        <span class="w"><span>What’s</span></span>
+        <span class="w"><span>the</span></span>
+        <span class="w"><span class="grad">point?</span></span>
+      </h1>
+      <div class="row">
+        <div class="sub-wrap">
+          <p class="sub"><b>Sleep monitoring that sees where you are, never who you are.</b> A radar above the bed. No camera. Nothing to wear.</p>
+          <a class="ghost" href="#how">See how it works →</a>
+        </div>
+        <div class="state">
+          <div class="seg" id="seg" data-state="bed" role="group" aria-label="Show state">
+            <span class="pill"></span>
+            <button type="button" data-s="bed" aria-pressed="true">In bed</button>
+            <button type="button" data-s="up" aria-pressed="false">Up</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 - problem -->
+  <section class="sec" id="problem">
+    <p class="eyebrow" data-reveal>The catch</p>
+    <h2 data-reveal>Two ways to keep watch. <span class="grad">Both cost something.</span></h2>
+    <div class="pair">
+      <article class="card tilt" data-reveal id="cam" style="--glow: rgba(255,61,154,.55)">
+        <span class="rec">REC</span>
+        <div class="visual"><div class="lens" aria-hidden="true"><i></i></div></div>
+        <div>
+          <h3>A camera sees everything.</h3>
+          <p>Including the bedroom, at night, in someone’s most private moments.</p>
+        </div>
+      </article>
+      <article class="card tilt" data-reveal id="watch" style="--glow: rgba(255,184,0,.5)">
+        <div class="visual">
+          <div class="batt" id="batt" aria-hidden="true">
+            <div class="batt-body"><div class="batt-fill" id="battFill"></div></div>
+            <div class="batt-num" id="battNum">100%</div>
+            <div class="batt-hint">Hover to use it for a day</div>
+          </div>
+        </div>
+        <div>
+          <h3>A watch only works if it is worn.</h3>
+          <p>It needs a wrist, a charger and a memory. People with dementia often forget it, or refuse it.</p>
+        </div>
+      </article>
+    </div>
+    <p class="closer" data-reveal>The people who need watching over most are the most likely to skip the watch.</p>
+  </section>
+
+  <!-- 3 - privacy -->
+  <section class="sec" id="privacy">
+    <div class="privacy">
+      <div>
+        <p class="eyebrow" data-reveal>Privacy</p>
+        <h2 data-reveal>Dots, <span class="grad">not faces.</span></h2>
+        <p class="lead" data-reveal>Valtes uses a millimetre-wave radar. It sends out radio waves and listens for the echo. What comes back is <b>a few dots</b> that show where something is and how it moves. There is no picture, no video and no face.</p>
+      </div>
+      <div data-reveal>
+        <div class="frame" id="frame">
+          <img class="photo" id="photo" alt="A woman lying in bed, photographed from above as a camera would record her" draggable="false">
+          <div class="radar" id="radarWrap"><canvas id="portraitGl"></canvas></div>
+          <span class="tag l">Camera</span><span class="tag r">Radar</span>
+          <div class="divider" id="divider"><div class="grip" id="grip" role="slider" tabindex="0" aria-label="Compare camera and radar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">⇄</div></div>
+        </div>
+        <p class="caption">Drag to see what each one sees. Same person, same moment.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 - install -->
+  <section class="sec" id="install">
+    <div class="install-head">
+      <p class="eyebrow" data-reveal>Setup</p>
+      <h2 data-reveal>Install once. <span class="grad">Forget it.</span></h2>
+      <p class="lead" data-reveal>No charging. No buttons. One battery change a year.</p>
+    </div>
+    <div class="steps-wrap">
+      <div class="sticky"><canvas id="numCanvas" aria-hidden="true"></canvas>
+        <div class="dots-prog" id="prog"><i class="on"></i><i></i><i></i></div></div>
+      <div>
+        <div class="step on"><small>Step 1</small><h3>Mount it above the bed.</h3><p>Over the bed, pointing down. That is the whole job.</p></div>
+        <div class="step"><small>Step 2</small><h3>Put in the battery.</h3><p>No cable, no charger, no app to set up.</p></div>
+        <div class="step"><small>Step 3</small><h3>Walk away.</h3><p>Change the battery once a year. That is all.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 - today / next -->
+  <section class="sec" id="today" data-mode="today">
+    <div class="today-head">
+      <div>
+        <p class="eyebrow" data-reveal>What it tells you</p>
+        <h2 data-reveal>One night, <span class="grad">in dots.</span></h2>
+      </div>
+      <div class="seg" id="modeSeg" data-state="today" role="group" aria-label="Show what works today or what comes next" data-reveal>
+        <span class="pill"></span>
+        <button type="button" data-m="today" aria-pressed="true">Working today</button>
+        <button type="button" data-m="next" aria-pressed="false">Coming soon</button>
+      </div>
+    </div>
+    <div class="card timeline-card" data-reveal>
+      <div class="timeline" id="timeline"><div class="tip" id="tip"></div></div>
+      <div class="axis" id="axis"></div>
+      <div class="events" id="events"></div>
+      <p class="lead" id="modeText" style="margin-top:1.2rem">
+        <b>In bed, or up.</b> It knows when you get into bed and when you get out. It updates every few seconds.
+      </p>
+    </div>
+    <div class="stats" id="stats">
+      <div class="stat" data-reveal><span class="badge">Coming soon</span><strong data-k="bed">–</strong><span class="l">How long you stay in bed</span></div>
+      <div class="stat" data-reveal><span class="badge">Coming soon</span><strong data-k="exits">–</strong><span class="l">How often you get up at night</span></div>
+      <div class="stat" data-reveal><span class="badge">Coming soon</span><strong data-k="long">–</strong><span class="l">Your longest stretch, and your habits week by week</span></div>
+    </div>
+  </section>
+
+  <!-- 6 - how it works -->
+  <section class="sec" id="how">
+    <p class="eyebrow" data-reveal>How it works</p>
+    <h2 data-reveal>Four steps. <span class="grad">No camera in any of them.</span></h2>
+    <div class="flow">
+      <article class="card fstep tilt" data-reveal><div class="n">1</div><h3>The radar sends radio waves.</h3><p>They bounce off everything in the room.</p></article>
+      <article class="card fstep tilt" data-reveal><div class="n">2</div><h3>The echoes become dots.</h3><p>A few points for each moment: where, and how fast.</p></article>
+      <article class="card fstep tilt" data-reveal><div class="n">3</div><h3>A model reads the dots.</h3><p>About three seconds at a time. We test two kinds.</p><div class="chips"><span>PointNet</span><span>CNN-GRU</span></div></article>
+      <article class="card fstep tilt" data-reveal><div class="n">4</div><h3>The answer is simple.</h3><p>In bed, or up.</p><div class="chips"><span>In bed</span><span>Up</span></div></article>
+    </div>
+    <p class="foot-note">Built on a Texas Instruments mmWave radar sensor.</p>
+  </section>
+
+  <!-- 7 - join -->
+  <section class="sec" id="join">
+    <div class="join">
+      <canvas id="joinCanvas" aria-hidden="true"></canvas>
+      <h2>See the point <span class="grad">for yourself.</span></h2>
+      <p class="lead">We are an early prototype, and we are looking for care teams and families who want to try it. Watch it work on a real recording.</p>
+      <a class="cta big" href="demo/">Try the live demo</a>
+    </div>
+  </section>
+</main>
+
+<footer><span style="display:inline-flex;gap:1.4rem;flex-wrap:wrap">Valtes <a href="slides/" style="color:inherit">Slides</a> <a href="demo/" style="color:inherit">Demo</a></span><span>© 2026 Valtes, early prototype</span></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+gsap.registerPlugin(ScrollTrigger);
+
+const W = 320, H = 180;                       // particle grid, one pixel = one candidate particle
+const THRESHOLD = 34;                         // pixels this dark or darker become no particle
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const small = matchMedia('(max-width: 860px)').matches;
+const TAN = Math.tan(THREE.MathUtils.degToRad(25));
+
+/* Set JOIN_EMAIL to turn the button into a real sign-up (mailto link). */
+const JOIN_EMAIL = '';
+/* Photo for the privacy slider (Unsplash). The dot map is the same photo turned into a body-shaped radar image. */
+const PHOTO_URL = 'assets/portrait.jpg';
+const DOTMAP_URL = 'assets/portrait-dots.png';
+
+/* ================= silhouette images, drawn in code ================= */
+function makeCanvas() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
+function drawRoom(ctx) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgb(60,60,60)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(196, 27); ctx.lineTo(108, 128); ctx.moveTo(196, 27); ctx.lineTo(292, 128); ctx.stroke();
+  for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(196, 27, 22 * i, Math.PI * 0.33, Math.PI * 0.67); ctx.strokeStyle = `rgb(${90 - i * 14},${90 - i * 14},${90 - i * 14})`; ctx.stroke(); }
+  ctx.fillStyle = 'rgb(235,235,235)'; ctx.beginPath(); ctx.roundRect(187, 16, 18, 9, 2); ctx.fill();
+  ctx.fillStyle = 'rgb(120,120,120)'; ctx.fillRect(195, 8, 2, 8);
+  ctx.fillStyle = 'rgb(105,105,105)'; ctx.beginPath(); ctx.roundRect(84, 128, 216, 14, 4); ctx.fill();
+  ctx.fillStyle = 'rgb(80,80,80)'; ctx.fillRect(90, 142, 6, 16); ctx.fillRect(288, 142, 6, 16);
+  ctx.fillStyle = 'rgb(110,110,110)'; ctx.beginPath(); ctx.roundRect(296, 96, 7, 62, 3); ctx.fill();
+  ctx.fillStyle = 'rgb(165,165,165)'; ctx.beginPath(); ctx.ellipse(272, 124, 17, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgb(55,55,55)'; ctx.fillRect(10, 159, 300, 1);
+}
+function drawLying() {
+  const c = makeCanvas(), ctx = c.getContext('2d'); drawRoom(ctx);
+  ctx.fillStyle = ctx.strokeStyle = 'rgb(250,250,250)'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(268, 115, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 17; ctx.beginPath(); ctx.moveTo(250, 120); ctx.lineTo(176, 121); ctx.stroke();
+  ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(176, 121); ctx.lineTo(136, 123); ctx.stroke();
+  ctx.lineWidth = 6;  ctx.beginPath(); ctx.moveTo(236, 120); ctx.lineTo(204, 123); ctx.stroke();
+  return c;
+}
+function drawUp() {
+  const c = makeCanvas(), ctx = c.getContext('2d'); drawRoom(ctx);
+  ctx.fillStyle = ctx.strokeStyle = 'rgb(250,250,250)'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(52, 52, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 17; ctx.beginPath(); ctx.moveTo(52, 70); ctx.lineTo(52, 108); ctx.stroke();
+  ctx.lineWidth = 7;  ctx.beginPath(); ctx.moveTo(44, 72); ctx.lineTo(37, 106); ctx.moveTo(60, 72); ctx.lineTo(68, 104); ctx.stroke();
+  ctx.lineWidth = 9;  ctx.beginPath(); ctx.moveTo(48, 112); ctx.lineTo(45, 156); ctx.moveTo(56, 112); ctx.lineTo(60, 156); ctx.stroke();
+  return c;
+}
+
+/* ================= touch trail texture (mouse / finger) ================= */
+class Touch {
+  constructor() {
+    this.c = document.createElement('canvas'); this.c.width = 128; this.c.height = Math.round(128 * H / W);
+    this.ctx = this.c.getContext('2d'); this.tex = new THREE.CanvasTexture(this.c);
+    this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.generateMipmaps = false;
+    this.trail = []; this.maxAge = 70; this.last = null;
+    this.ctx.fillStyle = '#000'; this.ctx.fillRect(0, 0, this.c.width, this.c.height);
+  }
+  add(u, v) {
+    let force = 0;
+    if (this.last) { force = Math.min(Math.hypot(u - this.last.x, v - this.last.y) * 120, 1); }
+    this.last = { x: u, y: v };
+    this.trail.push({ x: u, y: v, age: 0, force: Math.max(force, 0.25) });
+  }
+  update() {
+    const { ctx, c } = this;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      const p = this.trail[i]; p.age++;
+      if (p.age > this.maxAge) { this.trail.splice(i, 1); continue; }
+      const intensity = Math.sin((1 - p.age / this.maxAge) * Math.PI / 2) * p.force;
+      const r = c.height * 0.2, x = p.x * c.width, y = (1 - p.y) * c.height;
+      const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+      g.addColorStop(0, `rgba(255,255,255,${intensity})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    this.tex.needsUpdate = true;
+  }
+}
+
+/* ================= particle shaders ================= */
+const NOISE = `
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec2 mod289(vec2 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec3 permute(vec3 x){return mod289(((x*34.0)+1.0)*x);}
+float snoise(vec2 v){
+  const vec4 C=vec4(0.211324865405187,0.366025403784439,-0.577350269189626,0.024390243902439);
+  vec2 i=floor(v+dot(v,C.yy)); vec2 x0=v-i+dot(i,C.xx);
+  vec2 i1=(x0.x>x0.y)?vec2(1.0,0.0):vec2(0.0,1.0);
+  vec4 x12=x0.xyxy+C.xxzz; x12.xy-=i1; i=mod289(i);
+  vec3 p=permute(permute(i.y+vec3(0.0,i1.y,1.0))+i.x+vec3(0.0,i1.x,1.0));
+  vec3 m=max(0.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.0); m=m*m; m=m*m;
+  vec3 x=2.0*fract(p*C.www)-1.0; vec3 h=abs(x)-0.5; vec3 ox=floor(x+0.5); vec3 a0=x-ox;
+  m*=1.79284291400159-0.85373472095314*(a0*a0+h*h);
+  vec3 g; g.x=a0.x*x0.x+h.x*x0.y; g.yz=a0.yz*x12.xz+h.yz*x12.yw;
+  return 130.0*dot(m,g);
+}
+float rand(float n){return fract(sin(n*12.9898)*43758.5453);}
+`;
+const VERT = `
+${NOISE}
+uniform float uTime, uRandom, uDepth, uSize, uMix, uMotion, uEdge;
+uniform vec2 uTextureSize;
+uniform sampler2D uTexA, uTexB, uTouch;
+attribute vec3 offset; attribute float pindex, angle;
+varying vec2 vUv, vPuv; varying float vGrey, vTouch, vSeed;
+void main(){
+  vUv = uv;
+  vec2 puv = (offset.xy + 0.5) / uTextureSize; vPuv = puv;
+  float grey = mix(texture2D(uTexA, puv).r, texture2D(uTexB, puv).r, uMix);
+  vGrey = grey; vSeed = rand(pindex);
+
+  vec3 d = offset - vec3(uTextureSize * 0.5, 0.0);
+  d.xy += vec2(rand(pindex) - 0.5, rand(offset.x + pindex) - 0.5) * uRandom;
+  float rndz = rand(pindex) + snoise(vec2(pindex * 0.1, uTime * 0.1 * uMotion));
+  d.z += rndz * (rand(pindex) * 2.0 * uDepth);
+
+  float burst = sin(3.14159 * uMix);
+  vec2 dir = vec2(cos(angle * 2.0), sin(angle * 2.0));
+  d.xy += dir * burst * (10.0 + 40.0 * rand(pindex + 3.0));
+  d.z  += burst * (rand(pindex + 7.0) - 0.3) * 70.0;
+
+  // the slider edge scatters the dots next to it
+  float e = uEdge >= 0.0 ? smoothstep(0.09, 0.0, abs(puv.x - uEdge)) : 0.0;
+  d.xy += dir * e * 16.0 * (0.4 + rand(pindex + 11.0));
+  d.z  += e * 30.0 * rand(pindex + 5.0);
+
+  float t = texture2D(uTouch, puv).r;
+  vTouch = clamp(t + e * 0.6, 0.0, 1.0);
+  d.z += t * 24.0 * rndz;
+  d.x += cos(angle) * t * 22.0 * rndz;
+  d.y += sin(angle) * t * 22.0 * rndz;
+
+  float psize = (snoise(vec2(uTime * uMotion, pindex) * 0.5) + 2.0);
+  psize *= max(grey, 0.2) * uSize;
+  psize *= smoothstep(0.06, 0.16, grey);
+  vec4 mv = modelViewMatrix * vec4(d, 1.0);
+  mv.xyz += position * psize;
+  gl_Position = projectionMatrix * mv;
+}`;
+const FRAG = `
+uniform float uTime, uMix;
+varying vec2 vUv, vPuv; varying float vGrey, vTouch, vSeed;
+vec3 pal(float t){ return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+void main(){
+  float dist = 0.5 - distance(vUv, vec2(0.5));
+  float a = smoothstep(0.0, 0.3, dist);
+  float t = vPuv.x * 0.55 + vPuv.y * 0.35 + uTime * 0.04 + uMix * 0.2 + vSeed * 0.06;
+  vec3 col = pal(t) * (0.55 + vGrey * 0.9);
+  col = mix(col, vec3(1.0), vTouch * 0.55);
+  gl_FragColor = vec4(col, a * (0.55 + vGrey * 0.45));
+}`;
+
+/* One reusable particle scene. Used by the hero and by the privacy slider. */
+function createView(canvas, { size = 0.8, layout }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 1, 2000);
+  const touch = new Touch();
+  const uniforms = {
+    uTime: { value: 0 }, uRandom: { value: 1.0 }, uDepth: { value: 2.0 }, uSize: { value: 0 },
+    uMix: { value: 0 }, uMotion: { value: reduced ? 0 : 1 }, uEdge: { value: -1 },
+    uTextureSize: { value: new THREE.Vector2(W, H) },
+    uTexA: { value: null }, uTexB: { value: null }, uTouch: { value: touch.tex }
+  };
+  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  const world = new THREE.Group(); scene.add(world);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  world.add(plane);
+  let mesh = null;
+  const toTex = c => { const t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; };
+
+  function build(cA, cB) {
+    if (mesh) { world.remove(mesh); mesh.geometry.dispose(); uniforms.uTexA.value?.dispose(); uniforms.uTexB.value?.dispose(); }
+    const dA = cA.getContext('2d').getImageData(0, 0, W, H).data, dB = cB.getContext('2d').getImageData(0, 0, W, H).data;
+    const keep = [];
+    for (let i = 0; i < W * H; i++) if (dA[i * 4] > THRESHOLD || dB[i * 4] > THRESHOLD) keep.push(i);
+    const n = keep.length, g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, .5, 0, .5, .5, 0, -.5, -.5, 0, .5, -.5, 0]), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 2, 1, 2, 3, 1]), 1));
+    const off = new Float32Array(n * 3), idx = new Float32Array(n), ang = new Float32Array(n);
+    keep.forEach((px, j) => { off[j * 3] = px % W; off[j * 3 + 1] = H - 1 - Math.floor(px / W); idx[j] = px; ang[j] = Math.random() * Math.PI; });
+    g.setAttribute('offset', new THREE.InstancedBufferAttribute(off, 3));
+    g.setAttribute('pindex', new THREE.InstancedBufferAttribute(idx, 1));
+    g.setAttribute('angle', new THREE.InstancedBufferAttribute(ang, 1));
+    g.instanceCount = n;
+    uniforms.uTexA.value = toTex(cA); uniforms.uTexB.value = toTex(cB);
+    mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; world.add(mesh);
+  }
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect(); if (!r.width) return;
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    ndc.set(x * 2 - 1, -(y * 2 - 1)); ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(plane)[0]; if (hit) touch.add(hit.uv.x, hit.uv.y);
+  });
+
+  function resize() {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; layout({ camera, world, aspect: w / h, TAN }); camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  return { renderer, scene, camera, uniforms, world, build, resize, frame(t) { uniforms.uTime.value = t; touch.update(); renderer.render(scene, camera); }, size };
+}
+
+/* ================= hero view ================= */
+let hero = null;
+const field = document.getElementById('field');
+try {
+  hero = createView(document.getElementById('gl'), {
+    layout({ camera, world, aspect }) {
+      const portrait = aspect < 0.9, fit = portrait ? 295 : 330;
+      const dist = Math.max(fit / aspect, H * (portrait ? 1.0 : 1.15)) / (2 * TAN);
+      camera.position.set(0, 0, dist);
+      world.position.y = 2 * dist * TAN * (portrait ? 0.14 : 0.17);
+    }
+  });
+  hero.build(drawLying(), drawUp());
+  gsap.to(hero.uniforms.uSize, { value: 0.8, duration: reduced ? 0.01 : 2.4, ease: 'power2.out', delay: 0.15 });
+} catch (e) { document.documentElement.classList.add('no-webgl'); }
+
+/* hero state switch */
+const seg = document.getElementById('seg');
+let state = 'bed', lastUser = 0;
+function setState(next, byUser) {
+  if (next === state || !hero) return; state = next; if (byUser) lastUser = performance.now();
+  seg.dataset.state = next;
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === next)));
+  gsap.to(hero.uniforms.uMix, { value: next === 'up' ? 1 : 0, duration: reduced ? 0.01 : 2.2, ease: 'power3.inOut', overwrite: true });
+}
+seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setState(b.dataset.s, true); });
+if (!reduced) setInterval(() => { if (scrollY < innerHeight * 0.6 && performance.now() - lastUser > 9000 && !document.hidden) setState(state === 'bed' ? 'up' : 'bed'); }, 5200);
+
+/* hero fades out as you scroll past it */
+gsap.to('#gl', { opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 25%', scrub: true } });
+const header = document.getElementById('top');
+ScrollTrigger.create({ start: 80, end: 'max', onUpdate: s => header.classList.toggle('scrolled', s.scroll() > 80) });
+
+/* hero intro */
+gsap.from('h1 .w > span', { yPercent: 115, duration: reduced ? 0.01 : 1.1, ease: 'expo.out', stagger: 0.12, delay: 0.25 });
+gsap.from('.sub-wrap, .state, header.top', { opacity: 0, y: 14, duration: reduced ? 0.01 : 0.9, ease: 'power3.out', stagger: 0.12, delay: 0.9 });
+
+/* ================= background dot field (2D) ================= */
+const fctx = field.getContext('2d');
+const fdots = Array.from({ length: small ? 60 : 130 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, v: 0.004 + Math.random() * 0.012, p: Math.random() * 6.28 }));
+function drawField(t) {
+  const w = field.width = innerWidth, h = field.height = innerHeight;
+  const prog = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  fctx.clearRect(0, 0, w, h);
+  for (const d of fdots) {
+    if (!reduced) { d.y -= d.v * 0.016; if (d.y < -0.02) d.y = 1.02; }
+    const x = d.x * w + Math.sin(t * 0.4 + d.p) * 14, y = d.y * h;
+    const hue = (prog * 320 + d.y * 80 + d.x * 40 + 300) % 360;
+    fctx.fillStyle = `hsla(${hue}, 95%, 65%, ${0.16 + 0.22 * Math.abs(Math.sin(t * 0.6 + d.p))})`;
+    fctx.beginPath(); fctx.arc(x, y, d.r, 0, 6.283); fctx.fill();
+  }
+}
+
+/* ================= privacy slider ================= */
+const frame = document.getElementById('frame'), radarWrap = document.getElementById('radarWrap');
+const divider = document.getElementById('divider'), grip = document.getElementById('grip');
+const photo = document.getElementById('photo');
+let portraitView = null, pos = 0.5, userMoved = false, portraitVisible = false;
+function setPos(p) {
+  pos = Math.min(0.97, Math.max(0.03, p));
+  radarWrap.style.clipPath = `inset(0 0 0 ${pos * 100}%)`;
+  divider.style.left = pos * 100 + '%';
+  grip.setAttribute('aria-valuenow', Math.round(pos * 100));
+  if (portraitView) portraitView.uniforms.uEdge.value = pos;
+}
+function dragTo(clientX) { const r = frame.getBoundingClientRect(); setPos((clientX - r.left) / r.width); }
+frame.addEventListener('pointerdown', e => { userMoved = true; frame.setPointerCapture(e.pointerId); dragTo(e.clientX); frame.onpointermove = ev => dragTo(ev.clientX); });
+frame.addEventListener('pointerup', () => { frame.onpointermove = null; });
+grip.addEventListener('keydown', e => {
+  const k = { ArrowLeft: -0.04, ArrowRight: 0.04, Home: -1, End: 1 }[e.key]; if (k === undefined) return;
+  e.preventDefault(); userMoved = true; setPos(Math.abs(k) === 1 ? (k < 0 ? 0 : 1) : pos + k);
+});
+setPos(0.5);
+
+(function setupPortrait() {
+  const fallback = drawUp();
+  const start = c => {
+    try {
+      portraitView = createView(document.getElementById('portraitGl'), {
+        layout({ camera, aspect }) { camera.position.set(0, 0, Math.max(H, W / aspect) / (2 * TAN)); }
+      });
+      portraitView.uniforms.uSize.value = small ? 1.5 : 1.25;
+      portraitView.build(c, c); portraitView.uniforms.uEdge.value = pos;
+    } catch (e) { document.documentElement.classList.add('no-webgl'); }
+  };
+  const img = new Image();
+  img.onload = () => { const c = makeCanvas(); c.getContext('2d').drawImage(img, 0, 0, W, H); photo.src = PHOTO_URL; start(c); };
+  img.onerror = () => { photo.src = fallback.toDataURL(); start(fallback); };   // files missing: use the drawn person
+  img.src = DOTMAP_URL;
+  new IntersectionObserver(([en]) => { portraitVisible = en.isIntersecting; }, { rootMargin: '100px' }).observe(frame);
+  ScrollTrigger.create({ trigger: frame, start: 'top 75%', once: true, onEnter() {
+    if (userMoved) return; setPos(0.88);
+    gsap.to({ v: 0.88 }, { v: 0.5, duration: reduced ? 0.01 : 1.8, ease: 'power3.inOut', delay: 0.2, onUpdate() { if (!userMoved) setPos(this.targets()[0].v); } });
+  } });
+})();
+
+/* ================= problem cards ================= */
+document.querySelectorAll('.tilt').forEach(card => {
+  if (small || reduced) return;
+  card.addEventListener('pointermove', e => {
+    const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(900px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg) translateY(-4px)`;
+  });
+  card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+});
+const cam = document.getElementById('cam'), pupil = cam.querySelector('.lens i');
+addEventListener('pointermove', e => {                       // the camera's eye follows you
+  const r = cam.querySelector('.lens').getBoundingClientRect();
+  const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, m = Math.min(d, 400) / 400 * r.width * 0.16;
+  pupil.style.setProperty('--tx', (dx / d * m).toFixed(1) + 'px'); pupil.style.setProperty('--ty', (dy / d * m).toFixed(1) + 'px');
+});
+const batt = document.getElementById('batt'), battFill = document.getElementById('battFill'), battNum = document.getElementById('battNum');
+const level = { v: 100 };
+function setBatt() { battFill.style.transform = `scaleX(${Math.max(level.v, 3) / 100})`; battNum.textContent = Math.round(level.v) + '%'; batt.classList.toggle('low', level.v < 28); }
+setBatt();
+const watchCard = document.getElementById('watch');
+watchCard.addEventListener('pointerenter', () => gsap.to(level, { v: 4, duration: reduced ? 0.01 : 3.2, ease: 'power1.in', onUpdate: setBatt, overwrite: true }));
+watchCard.addEventListener('pointerleave', () => gsap.to(level, { v: 100, duration: reduced ? 0.01 : 1.2, ease: 'power2.out', onUpdate: setBatt, overwrite: true }));
+ScrollTrigger.create({ trigger: watchCard, start: 'top 70%', once: true, onEnter() {   // touch screens have no hover: run it once on scroll
+  if (matchMedia('(hover: none)').matches) gsap.to(level, { v: 4, duration: 3.2, ease: 'power1.in', onUpdate: setBatt });
+} });
+
+/* ================= install: dots that spell 01 / 02 / 03 ================= */
+class DotText {
+  constructor(canvas) {
+    this.c = canvas; this.ctx = canvas.getContext('2d'); this.n = small ? 450 : 850; this.text = '01'; this.active = false;
+    this.dots = Array.from({ length: this.n }, () => ({ x: Math.random() * 300, y: Math.random() * 300, tx: 0, ty: 0, r: 1.6 + Math.random() * 1.8 }));
+    this.ptr = { x: -999, y: -999 };
+    canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); this.ptr = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+    canvas.addEventListener('pointerleave', () => { this.ptr = { x: -999, y: -999 }; });
+    new ResizeObserver(() => this.resize()).observe(canvas); this.resize();
+  }
+  resize() {
+    const dpr = Math.min(devicePixelRatio, 2); this.w = this.c.clientWidth; this.h = this.c.clientHeight; this.dpr = dpr;
+    this.c.width = this.w * dpr; this.c.height = this.h * dpr; this.setText(this.text);
+  }
+  setText(text) {
+    this.text = text;
+    const oc = document.createElement('canvas'); oc.width = this.w; oc.height = this.h; const o = oc.getContext('2d');
+    o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+    o.font = `700 ${Math.min(this.h * 0.95, this.w * 0.62)}px "Space Grotesk", system-ui, sans-serif`;
+    o.fillText(text, this.w / 2, this.h * 0.52);
+    const data = o.getImageData(0, 0, this.w, this.h).data, pts = [], s = 4;
+    for (let y = 0; y < this.h; y += s) for (let x = 0; x < this.w; x += s) if (data[(y * this.w + x) * 4 + 3] > 128) pts.push([x, y]);
+    if (!pts.length) return;
+    for (let i = pts.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
+    const chosen = Array.from({ length: this.n }, (_, i) => pts[i % pts.length]);
+    const order = this.dots.map((d, i) => i).sort((a, b) => this.dots[a].x - this.dots[b].x);
+    chosen.sort((a, b) => a[0] - b[0]);
+    order.forEach((di, i) => { this.dots[di].tx = chosen[i][0] + (Math.random() - .5) * 2; this.dots[di].ty = chosen[i][1] + (Math.random() - .5) * 2; });
+  }
+  frame() {
+    const { ctx, dpr, w, h } = this; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const k = reduced ? 1 : 0.085;
+    for (const d of this.dots) {
+      d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k;
+      const dx = d.x - this.ptr.x, dy = d.y - this.ptr.y, dist = Math.hypot(dx, dy);
+      let px = d.x, py = d.y; if (dist < 70) { const f = (70 - dist) / 70 * 26; px += dx / dist * f; py += dy / dist * f; }
+      ctx.fillStyle = `hsl(${(300 + d.tx / w * 200) % 360}, 95%, 64%)`;
+      ctx.beginPath(); ctx.arc(px, py, d.r, 0, 6.283); ctx.fill();
+    }
+  }
+}
+let numText = null, numVisible = false;
+const numCanvas = document.getElementById('numCanvas');
+(document.fonts?.load('700 200px "Space Grotesk"') || Promise.resolve()).finally(() => {
+  numText = new DotText(numCanvas);
+  new IntersectionObserver(([en]) => { numVisible = en.isIntersecting; }).observe(numCanvas);
+});
+/* keep the dot number on screen while the three steps scroll past */
+const pinned = document.querySelector('.sticky');
+const pinTop = () => matchMedia('(max-width: 860px)').matches ? 66 : Math.round(innerHeight * 0.14);
+ScrollTrigger.create({
+  trigger: '.steps-wrap', pin: pinned, pinSpacing: false, anticipatePin: 1, invalidateOnRefresh: true,
+  start: () => `top ${pinTop()}px`,
+  end: () => `bottom ${pinTop() + pinned.offsetHeight}px`
+});
+const stepEls = [...document.querySelectorAll('.step')], prog = [...document.querySelectorAll('#prog i')];
+stepEls.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top 58%', end: 'bottom 58%', onToggle: s => {
+  if (!s.isActive) return;
+  stepEls.forEach((e, j) => e.classList.toggle('on', j === i)); prog.forEach((p, j) => p.classList.toggle('on', j === i));
+  numText?.setText('0' + (i + 1));
+} }));
+
+/* ================= today / next: one night in dots ================= */
+const START = 21 * 60, STEP = 15, SLOTS = 44;                         // 21:00 to 08:00, one dot per 15 minutes
+const fmt = m => { m = (m + 1440) % 1440; return String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const inBed = Array.from({ length: SLOTS }, (_, i) => i >= 6 && i < 40 && ![21, 30, 31].includes(i));   // illustration
+const timeline = document.getElementById('timeline'), tip = document.getElementById('tip'), events = document.getElementById('events');
+const slots = inBed.map((b, i) => {
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'slot' + (b ? '' : ' out');
+  const t = START + i * STEP, hue = 165 + (i / SLOTS) * 120;
+  el.style.setProperty('--c', `hsl(${hue} 90% 62%)`);
+  el.setAttribute('aria-label', `${fmt(t)}, ${b ? 'in bed' : 'up'}`);
+  el.dataset.label = `${fmt(t)} - ${b ? 'In bed' : 'Up'}`;
+  timeline.appendChild(el); return el;
+});
+// night exits: "up" slots between the first time in bed and the last
+const firstBed = inBed.indexOf(true), lastBed = inBed.lastIndexOf(true);
+inBed.forEach((b, i) => { if (!b && i > firstBed && i < lastBed) slots[i].classList.add('night-up'); });
+const show = el => { const tr = timeline.getBoundingClientRect(), r = el.getBoundingClientRect(); tip.textContent = el.dataset.label; tip.style.left = (r.left - tr.left + r.width / 2) + 'px'; tip.classList.add('on'); };
+slots.forEach(el => { el.addEventListener('pointerenter', () => show(el)); el.addEventListener('focus', () => show(el)); el.addEventListener('click', () => show(el)); el.addEventListener('pointerleave', () => tip.classList.remove('on')); el.addEventListener('blur', () => tip.classList.remove('on')); });
+const axis = document.getElementById('axis');
+[21, 0, 3, 6].forEach(hr => { const i = ((hr * 60 - START + 1440) % 1440) / STEP; const s = document.createElement('span'); s.textContent = fmt(hr * 60); s.style.left = ((i + 0.5) / SLOTS * 100) + '%'; axis.appendChild(s); });
+// events, found by walking the data
+const evList = [];
+for (let i = 1; i < SLOTS; i++) if (inBed[i] !== inBed[i - 1]) {
+  const t = fmt(START + i * STEP), night = i > firstBed && i <= lastBed;
+  evList.push({ i, t, text: inBed[i] ? (i === firstBed ? 'got into bed' : 'back in bed') : (i > lastBed ? 'got out of bed' : 'got up') });
+}
+evList.forEach(ev => {
+  const c = document.createElement('span'); c.className = 'chip'; c.innerHTML = `<b>${ev.t}</b>${ev.text}`;
+  c.addEventListener('pointerenter', () => slots[ev.i].classList.add('hl')); c.addEventListener('pointerleave', () => slots[ev.i].classList.remove('hl'));
+  events.appendChild(c);
+});
+const nightExits = evList.filter(e => e.text === 'got up').length;
+const bedMin = inBed.filter(Boolean).length * STEP;
+let run = 0, longest = 0; inBed.forEach(b => { run = b ? run + 1 : 0; longest = Math.max(longest, run); });
+const dur = m => `${m / 60 | 0} h ${String(m % 60).padStart(2, '0')} min`;
+const sec5 = document.getElementById('today'), modeSeg = document.getElementById('modeSeg'), modeText = document.getElementById('modeText');
+const statEls = { bed: sec5.querySelector('[data-k=bed]'), exits: sec5.querySelector('[data-k=exits]'), long: sec5.querySelector('[data-k=long]') };
+function setMode(m) {
+  sec5.dataset.mode = m; modeSeg.dataset.state = m;
+  modeSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  events.style.opacity = m === 'today' ? 1 : 0.25; events.style.transition = 'opacity .5s';
+  modeText.innerHTML = m === 'today'
+    ? '<b>In bed, or up.</b> It knows when you get into bed and when you get out. It updates every few seconds.'
+    : '<b>Next: the story of the night.</b> How long you stay in bed, how often you get up, and how your habits change week by week.';
+  if (m === 'next') {
+    const o = { a: 0, b: 0, c: 0 };
+    gsap.to(o, { a: bedMin, b: nightExits, c: longest * STEP, duration: reduced ? 0.01 : 1.4, ease: 'power3.out', onUpdate() { statEls.bed.textContent = dur(Math.round(o.a / STEP) * STEP); statEls.exits.textContent = Math.round(o.b) + ' times'; statEls.long.textContent = dur(Math.round(o.c / STEP) * STEP); } });
+  } else { statEls.bed.textContent = statEls.exits.textContent = statEls.long.textContent = '–'; }
+}
+modeSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+setMode('today');
+
+/* ================= join ================= */
+const jc = document.getElementById('joinCanvas'), jctx = jc.getContext('2d');
+const jdots = Array.from({ length: small ? 40 : 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, p: Math.random() * 6.28, h: Math.random() * 360 }));
+let joinVisible = false; new IntersectionObserver(([en]) => { joinVisible = en.isIntersecting; }).observe(jc);
+function drawJoin(t) {
+  const w = jc.width = jc.clientWidth, h = jc.height = jc.clientHeight; jctx.clearRect(0, 0, w, h);
+  for (const d of jdots) {
+    const x = d.x * w + Math.sin(t * 0.5 + d.p) * 18, y = d.y * h + Math.cos(t * 0.4 + d.p) * 18;
+    jctx.fillStyle = `hsla(${(d.h + t * 20) % 360}, 95%, 68%, ${0.25 + 0.4 * Math.abs(Math.sin(t * 0.7 + d.p))})`;
+    jctx.beginPath(); jctx.arc(x, y, d.r, 0, 6.283); jctx.fill();
+  }
+}
+
+/* ================= reveal on scroll ================= */
+gsap.utils.toArray('[data-reveal]').forEach(el => {
+  gsap.from(el, { opacity: 0, y: reduced ? 0 : 44, duration: reduced ? 0.01 : 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+});
+
+/* ================= one loop for everything ================= */
+const t0 = performance.now();
+gsap.ticker.add(() => {
+  const t = (performance.now() - t0) / 1000;
+  if (hero && scrollY < innerHeight * 1.05) hero.frame(t);
+  if (portraitView && portraitVisible) portraitView.frame(t);
+  if (numText && numVisible) numText.frame();
+  if (joinVisible) drawJoin(t);
+  drawField(t);
+});
+document.fonts?.ready.then(() => ScrollTrigger.refresh());
+</script>
+</body>
+</html>

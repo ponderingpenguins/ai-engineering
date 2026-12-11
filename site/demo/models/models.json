@@ -1,0 +1,62 @@
+{
+ "rnn-a": {
+  "classes": [
+   "lying",
+   "not_lying"
+  ],
+  "window_len": 16,
+  "max_points": 128,
+  "kb": 808,
+  "max_abs_error": 9.834766387939453e-07
+ },
+ "pointnet-a": {
+  "classes": [
+   "lying",
+   "not_lying"
+  ],
+  "window_len": 16,
+  "max_points": 128,
+  "kb": 112,
+  "max_abs_error": 4.76837158203125e-07
+ },
+ "rnn-c": {
+  "classes": [
+   "lying",
+   "not_lying"
+  ],
+  "window_len": 16,
+  "max_points": 128,
+  "kb": 808,
+  "max_abs_error": 1.3113021850585938e-06
+ },
+ "pointnet-c": {
+  "classes": [
+   "lying",
+   "not_lying"
+  ],
+  "window_len": 16,
+  "max_points": 128,
+  "kb": 427,
+  "max_abs_error": 4.76837158203125e-07
+ },
+ "rnn-b": {
+  "classes": [
+   "lying",
+   "not_lying"
+  ],
+  "window_len": 16,
+  "max_points": 128,
+  "kb": 808,
+  "max_abs_error": 2.2351741790771484e-08
+ },
+ "pointnet-b": {
+  "classes": [
+   "lying",
+   "not_lying"
+  ],
+  "window_len": 16,
+  "max_points": 128,
+  "kb": 244,
+  "max_abs_error": 1.9073486328125e-06
+ }
+}

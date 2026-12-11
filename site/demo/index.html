@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valtes - Watch the models on a real recording</title>
+<meta name="description" content="A real test recording, played back with the camera (face blurred), the radar heatmap, the radar points and the guesses of two models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#07061a; --ink:#f6f3ff; --muted:#a9a3d6; --pink:#ff3d9a; --amber:#ffb800; --mint:#36f1cd; --violet:#7a5cff;
+          --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.12);
+          --grad:linear-gradient(90deg,var(--pink),var(--amber) 35%,var(--mint) 70%,var(--violet)); }
+  * { box-sizing:border-box; margin:0; }
+  html { background:var(--bg); }
+  body { background:var(--bg); color:var(--ink); font-family:'Space Grotesk',system-ui,sans-serif; overflow-x:hidden; overflow-x:clip; }
+  body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:0; background:
+    radial-gradient(60vw 50vh at 15% 20%,rgba(122,92,255,.28),transparent 70%),
+    radial-gradient(50vw 45vh at 88% 30%,rgba(255,61,154,.18),transparent 70%),
+    radial-gradient(60vw 40vh at 50% 100%,rgba(54,241,205,.14),transparent 70%); }
+  #field { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  a { color:inherit; }
+  .grad { background:var(--grad); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:slide 6s linear infinite; }
+  @keyframes slide { to { background-position:-200% 0; } }
+  header.top { background:linear-gradient(var(--bg),transparent); position:fixed; z-index:10; left:0; right:0; top:0; display:flex; align-items:center; justify-content:space-between; padding:clamp(14px,2vw,26px) clamp(18px,3vw,40px); }
+  .brand { font-weight:700; font-size:1.25rem; letter-spacing:-.02em; text-decoration:none; }
+  .cta { font:inherit; font-weight:500; color:var(--bg); background:var(--ink); border:0; padding:.7rem 1.2rem; border-radius:999px; text-decoration:none; transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .cta:hover { transform:translateY(-2px) scale(1.03); box-shadow:0 8px 30px rgba(255,61,154,.55); }
+  main { position:relative; z-index:2; max-width:1500px; margin:0 auto; padding:clamp(84px,9vw,120px) clamp(16px,3vw,40px) 80px; }
+  .eyebrow { font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:1rem; }
+  h1 { font-weight:700; letter-spacing:-.045em; line-height:.95; font-size:clamp(2.4rem,6.2vw,6rem); max-width:18ch; }
+  .lead { color:var(--muted); font-size:clamp(1rem,1.4vw,1.3rem); line-height:1.45; max-width:62ch; margin-top:1.3rem; }
+  .lead b { color:var(--ink); font-weight:500; }
+
+  .stage { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(12px,1.6vw,22px); margin-top:clamp(28px,4vw,50px); }
+  .panel { position:relative; border-radius:24px; background:var(--card); border:1px solid var(--line); backdrop-filter:blur(14px); overflow:hidden; }
+  .panel h2 { position:absolute; z-index:3; top:14px; left:16px; font-size:.72rem; font-weight:500; letter-spacing:.12em; text-transform:uppercase; padding:.4rem .75rem; border-radius:999px; background:rgba(7,6,26,.7); border:1px solid var(--line); backdrop-filter:blur(8px); }
+  .panel h2 small { color:var(--muted); letter-spacing:.06em; text-transform:none; font-size:.72rem; margin-left:.4rem; }
+  .video { aspect-ratio:4/3; background:#000; }
+  .video canvas { width:100%; height:100%; display:block; }
+  .side { display:grid; grid-template-rows:auto 1fr; gap:clamp(12px,1.6vw,22px); }
+  .heat { padding:54px 14px 12px; }
+  .heat .plot { position:relative; margin-left:34px; }
+  .heat canvas { width:100%; aspect-ratio:160/50; display:block; border-radius:10px; image-rendering:auto; background:#05041a; }
+  .heat .yl { position:absolute; left:-34px; font-size:.68rem; color:var(--muted); }
+  .heat .xl { position:relative; height:14px; margin:6px 0 0 34px; font-size:.68rem; color:var(--muted); }
+  .heat .xl span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .heat .cap { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:10px; font-size:.78rem; color:var(--muted); }
+  .switch { display:inline-flex; align-items:center; flex:none; gap:.5rem; max-width:11rem; cursor:pointer; user-select:none; }
+  .switch input { appearance:none; flex:none; min-width:34px; width:34px; height:20px; border-radius:99px; background:rgba(255,255,255,.18); position:relative; transition:background .3s; cursor:pointer; }
+  .switch input::after { content:''; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; transition:transform .3s cubic-bezier(.2,.8,.2,1); }
+  .switch input:checked { background:var(--pink); } .switch input:checked::after { transform:translateX(14px); }
+  .cloud { min-height:300px; }
+  .cloud canvas { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; }
+  .cloud .tools { position:absolute; z-index:3; right:14px; top:12px; display:flex; gap:6px; }
+  .mini { font:inherit; font-size:.72rem; color:var(--ink); background:rgba(7,6,26,.7); border:1px solid var(--line); padding:.4rem .75rem; border-radius:99px; cursor:pointer; transition:border-color .2s; }
+  .mini:hover { border-color:var(--mint); }
+  .cloud .legend { position:absolute; z-index:3; left:16px; bottom:12px; font-size:.7rem; color:var(--muted); display:flex; align-items:center; gap:.5rem; }
+  .cloud .legend i { width:90px; height:6px; border-radius:9px; background:linear-gradient(90deg,#36f1cd,#fff,#ff3d9a); }
+  .nowebgl { display:none; position:absolute; inset:0; place-items:center; color:var(--muted); font-size:.9rem; }
+
+  .controls { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:clamp(12px,1.6vw,22px); padding:12px 16px; border-radius:20px; background:var(--card); border:1px solid var(--line); backdrop-filter:blur(14px); }
+  .play { width:46px; height:46px; border-radius:50%; border:0; background:var(--ink); color:var(--bg); cursor:pointer; display:grid; place-items:center; transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; flex:none; }
+  .play:hover { transform:scale(1.08); box-shadow:0 6px 24px rgba(255,61,154,.55); } .play:active { transform:scale(.94); }
+  .play svg { width:18px; height:18px; fill:currentColor; }
+  .time { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.9rem; min-width:6.5rem; }
+  .grow { flex:1; min-width:120px; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px; background:rgba(255,255,255,.14); outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--ink); border:0; box-shadow:0 0 0 5px rgba(255,255,255,.15); }
+  input[type=range]::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:var(--ink); border:0; }
+  .speed { display:inline-flex; padding:4px; border-radius:99px; background:rgba(255,255,255,.08); border:1px solid var(--line); }
+  .speed button { font:inherit; font-size:.85rem; color:var(--muted); background:none; border:0; padding:.4rem .8rem; border-radius:99px; cursor:pointer; transition:background .3s,color .3s; }
+  .speed button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+
+  .preds { display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,1.6vw,22px); margin-top:clamp(12px,1.6vw,22px); }
+  .model { padding:clamp(16px,2vw,26px); }
+  .model .name { font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .model .sees { color:var(--muted); font-size:.85rem; margin-top:.2rem; }
+  .verdict { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin-top:.9rem; }
+  .verdict strong { font-size:clamp(2rem,3.6vw,3.4rem); letter-spacing:-.04em; line-height:1; transition:color .35s; }
+  .verdict strong.l { color:var(--mint); } .verdict strong.n { color:var(--pink); } .verdict strong.w { color:var(--muted); font-size:1.4rem; }
+  .verdict .conf { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .bar { position:relative; height:10px; border-radius:99px; background:linear-gradient(90deg,var(--pink),#3a2f7a 50%,var(--mint)); margin-top:.9rem; }
+  .bar i { position:absolute; top:-5px; width:6px; height:20px; border-radius:4px; background:#fff; transform:translateX(-50%); box-shadow:0 0 14px rgba(255,255,255,.8); transition:left .35s cubic-bezier(.2,.8,.2,1); left:50%; }
+  .bar span { position:absolute; top:16px; font-size:.68rem; color:var(--muted); } .bar .a { left:0; } .bar .b { right:0; }
+  .truth { display:inline-flex; align-items:center; gap:.4rem; margin-top:2rem; font-size:.82rem; padding:.3rem .7rem; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  .truth.ok { color:var(--mint); border-color:rgba(54,241,205,.4); } .truth.bad { color:var(--pink); border-color:rgba(255,61,154,.45); }
+
+  .timeline { margin-top:clamp(12px,1.6vw,22px); padding:16px 18px 12px; }
+  .timeline canvas { width:100%; display:block; cursor:pointer; touch-action:none; }
+  .tl-legend { display:flex; gap:1.2rem; flex-wrap:wrap; margin-top:8px; font-size:.78rem; color:var(--muted); }
+  .tl-legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:.4rem; }
+
+  .about { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(12px,1.6vw,22px); margin-top:clamp(40px,6vw,80px); }
+  .about .panel { padding:clamp(18px,2.2vw,30px); }
+  .about h3 { font-size:1.2rem; letter-spacing:-.02em; margin-bottom:.6rem; }
+  .about p { color:var(--muted); line-height:1.5; font-size:.95rem; }
+  .about p + p { margin-top:.6rem; }
+  .loading { position:absolute; inset:0; display:grid; place-items:center; z-index:4; background:var(--bg); color:var(--muted); transition:opacity .5s; }
+  .loading.done { opacity:0; pointer-events:none; }
+
+
+  .picker { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:clamp(24px,3.5vw,40px); }
+  .chip { font:inherit; font-size:.92rem; color:var(--muted); background:rgba(255,255,255,.06); border:1px solid var(--line); padding:.6rem 1.1rem; border-radius:99px; cursor:pointer; transition:background .3s,color .3s,border-color .3s,transform .25s cubic-bezier(.2,.8,.2,1); }
+  .chip:hover { border-color:var(--mint); color:var(--ink); transform:translateY(-1px); }
+  .chip[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .chip.own { border-style:dashed; color:var(--ink); }
+  .chip.own[aria-pressed="true"] { color:var(--bg); border-style:solid; }
+  .chip small { opacity:.65; margin-left:.35rem; }
+  .status { flex-basis:100%; min-height:1.3rem; font-size:.85rem; color:var(--muted); }
+  .status.err { color:var(--pink); }
+  .status progress { width:160px; height:6px; vertical-align:middle; margin-right:.6rem; accent-color:var(--mint); }
+  details.fmt { margin-top:10px; font-size:.88rem; color:var(--muted); max-width:70ch; }
+  details.fmt summary { cursor:pointer; color:var(--ink); }
+  details.fmt p { margin-top:.6rem; line-height:1.5; }
+  details.fmt code { background:rgba(255,255,255,.08); padding:.1rem .4rem; border-radius:6px; color:var(--ink); font-size:.82rem; }
+  .stage.novideo { grid-template-columns:1fr; }
+  .stage.novideo .video { display:none; }
+  .stage.novideo .side { grid-template-columns:1fr 1fr; grid-template-rows:none; }
+  .stage.novideo .cloud { min-height:340px; }
+  .hide { display:none !important; }
+  @media (max-width:900px) { .stage, .preds, .about, .stage.novideo .side { grid-template-columns:1fr; } .cloud { min-height:280px; } .controls .grow { order:5; flex-basis:100%; } }
+  @media (prefers-reduced-motion: reduce) { .grad { animation:none; } }
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<header class="top"><a class="brand" href="../">Valtes</a><a class="cta" href="../">Back to Valtes</a></header>
+
+<main>
+  <p class="eyebrow">Demo</p>
+  <h1>A person on the floor. <span class="grad">Two models guessing.</span></h1>
+  <p class="lead">These are test recordings of volunteers the models <b>never trained on</b>. The radar feeds both models, and every 1.6 seconds each one says whether the person is lying down. The camera is only there so you can check them, and it is turned into coarse dots so no face shows.</p>
+
+  <div class="picker" id="picker" role="group" aria-label="Recording">
+    <button class="chip" data-rec="a" aria-pressed="true">Volunteer A</button>
+    <button class="chip" data-rec="b" aria-pressed="false">Volunteer B</button>
+    <button class="chip" data-rec="c" aria-pressed="false">Volunteer C</button>
+    <button class="chip own" id="ownBtn" aria-pressed="false">Try your own recording</button>
+    <input type="file" id="file" accept=".h5,.hdf5" hidden>
+    <div class="status" id="status" role="status"></div>
+  </div>
+  <details class="fmt">
+    <summary>What file can I use?</summary>
+    <p>An <code>.h5</code> file with two datasets. <code>heatmap</code>: N frames of 256 × 16 numbers (range × Doppler, uint16, TI Config_4, about 5 frames per second). <code>points</code>: one row per radar point with six columns: frame number, x, y, z, Doppler, SNR. At least 16 frames. Your file stays in your browser and is never uploaded. The models run on your computer, so a six-minute recording takes under a minute. They are the models that trained without Volunteer A.</p>
+  </details>
+
+  <section class="stage" id="stage" aria-label="Recording">
+    <div class="panel video">
+      <h2>Camera <small>only to check the answer, shown as dots</small></h2>
+      <canvas id="vid" width="480" height="360"></canvas>
+      <div class="loading" id="loading">Loading the recording…</div>
+    </div>
+    <div class="side">
+      <div class="panel heat">
+        <h2>Radar heatmap <small>distance × speed</small></h2>
+        <div class="plot">
+          <canvas id="heat" width="160" height="50"></canvas>
+          <span class="yl" style="top:0">−1 m/s</span><span class="yl" style="top:50%;transform:translateY(-50%)">0</span><span class="yl" style="bottom:0">+1 m/s</span>
+        </div>
+        <div class="xl" id="xl"></div>
+        <div class="cap"><span>What the CNN-GRU reads. Distance runs left to right, speed runs top to bottom. The middle row is standing still.</span>
+          <label class="switch"><input type="checkbox" id="sub"> Show only what moves</label></div>
+      </div>
+      <div class="panel cloud" id="cloudPanel">
+        <h2>Radar points <small>what PointNet reads</small></h2>
+        <div class="tools"><button class="mini" id="vTop">Top view</button><button class="mini" id="vSide">Side view</button></div>
+        <canvas id="cloud"></canvas>
+        <div class="legend"><span>toward</span><i></i><span>away</span>&nbsp; older points fade, drag to rotate</div>
+        <div class="nowebgl" id="nowebgl">3D view is not available in this browser.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="play" id="play" aria-label="Pause"><svg viewBox="0 0 24 24" id="playIcon"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    <span class="time" id="time">0:00 / 0:00</span>
+    <div class="grow"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"></div>
+    <div class="speed" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button></div>
+  </div>
+
+  <section class="preds" aria-label="Live predictions">
+    <div class="panel model">
+      <div class="name">CNN-GRU</div><div class="sees">Reads the last 16 heatmaps, 3.2 s</div>
+      <div class="verdict"><strong id="v-rnn" class="w">…</strong><span class="conf" id="c-rnn"></span></div>
+      <div class="bar"><i id="m-rnn"></i><span class="a">not lying</span><span class="b">lying</span></div>
+      <div class="truth" id="t-rnn">&nbsp;</div>
+    </div>
+    <div class="panel model">
+      <div class="name">PointNet</div><div class="sees">Reads the points from the last 16 frames, 3.2 s</div>
+      <div class="verdict"><strong id="v-pointnet" class="w">…</strong><span class="conf" id="c-pointnet"></span></div>
+      <div class="bar"><i id="m-pointnet"></i><span class="a">not lying</span><span class="b">lying</span></div>
+      <div class="truth" id="t-pointnet">&nbsp;</div>
+    </div>
+  </section>
+
+  <section class="panel timeline">
+    <canvas id="tl" height="150"></canvas>
+    <div class="tl-legend"><span><i style="background:var(--mint)"></i>lying</span><span><i style="background:var(--pink)"></i>not lying</span><span id="tlNote">Top row: what a person labeled by hand. Other rows: the models, one guess every 1.6 s. Click to jump.</span></div>
+  </section>
+
+  <section class="about">
+    <div class="panel"><h3>What you are watching</h3><p>Volunteers lie on a carpet, shift around, then get up. The camera and the radar hang above the floor. So these are floors, not beds. It is how we collected our training data, so it is what the models know.</p><p>“Lying” means the person lay down at some point in the last 3.2 seconds.</p></div>
+    <div class="panel"><h3>How often they are right</h3><p id="howOften">…</p></div>
+    <div class="panel"><h3>Why it counts</h3><p id="whyCounts">For each volunteer, the models trained on everyone else. You see the guesses we saved when we tested them, not a rerun tuned for this page.</p></div>
+  </section>
+</main>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R0 = 8, R1 = 168, RB = R1 - R0, DB = 16;      // range bins shown: 0.2 m to 4.0 m
+const RES = 0.02368, FPS = 5, WLEN = 16, STRIDE = 8;
+
+/* ---------- background dots ---------- */
+const field = $('field'), fctx = field.getContext('2d');
+const dots = Array.from({ length: matchMedia('(max-width: 860px)').matches ? 50 : 110 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, v: 0.004 + Math.random() * 0.01, p: Math.random() * 6.28 }));
+function drawField(t) {
+  const w = field.width = innerWidth, h = field.height = innerHeight; fctx.clearRect(0, 0, w, h);
+  const prog = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  for (const d of dots) {
+    if (!reduced) { d.y -= d.v * 0.016; if (d.y < -0.02) d.y = 1.02; }
+    fctx.fillStyle = `hsla(${(prog * 300 + d.y * 80 + d.x * 40 + 280) % 360},95%,65%,${0.14 + 0.2 * Math.abs(Math.sin(t * 0.6 + d.p))})`;
+    fctx.beginPath(); fctx.arc(d.x * w + Math.sin(t * 0.4 + d.p) * 14, d.y * h, d.r, 0, 6.283); fctx.fill();
+  }
+}
+
+/* ---------- the recording on screen ---------- */
+// rec: { N, hm (Uint8, N*RB*DB, Doppler already shifted), med, video (Uint8, N*36*48*3) or null, labels or null,
+//        points[], wins[], endIdx[], ready (frames the player may reach), own (bool) }
+let rec = null, cur = 0, playing = !reduced, speed = 1, wait = 0, seeking = false, loadToken = 0;
+let summary = [];
+
+const lut = (() => {
+  const stops = [[0, [7, 6, 26]], [.28, [59, 29, 143]], [.55, [255, 61, 154]], [.8, [255, 184, 0]], [1, [255, 246, 214]]], out = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) { const x = i / 255; let k = 0; while (k < stops.length - 2 && x > stops[k + 1][0]) k++;
+    const [a, ca] = stops[k], [b, cb] = stops[k + 1], u = Math.min(1, Math.max(0, (x - a) / (b - a))); for (let c = 0; c < 3; c++) out[i * 3 + c] = ca[c] + (cb[c] - ca[c]) * u; }
+  return out;
+})();
+function typicalValues(hm, N) {                       // per-cell median over time, for "show only what moves"
+  const med = new Float32Array(RB * DB), tmp = new Uint8Array(N), step = Math.max(1, N >> 9);
+  for (let c = 0; c < RB * DB; c++) { let n = 0; for (let f = 0; f < N; f += step) tmp[n++] = hm[f * RB * DB + c]; med[c] = tmp.subarray(0, n).sort()[n >> 1]; }
+  return med;
+}
+const hcan = $('heat'), hctx = hcan.getContext('2d'), off = document.createElement('canvas'); off.width = RB; off.height = DB; const octx = off.getContext('2d');
+hcan.width = RB; hcan.height = DB * 3;
+const img = octx.createImageData(RB, DB); let onlyChanges = false;
+function drawHeat(f) {
+  const base = f * RB * DB;
+  for (let d = 0; d < DB; d++) for (let r = 0; r < RB; r++) {
+    const c = r * DB + d; let v = rec.hm[base + c];
+    if (onlyChanges) v = Math.max(0, Math.min(255, (v - rec.med[c]) * 3.2));
+    const o = (d * RB + r) * 4, l = v * 3; img.data[o] = lut[l]; img.data[o + 1] = lut[l + 1]; img.data[o + 2] = lut[l + 2]; img.data[o + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0); hctx.imageSmoothingEnabled = true; hctx.drawImage(off, 0, 0, hcan.width, hcan.height);
+}
+{ const xl = $('xl'); for (const m of [0.5, 1, 1.5, 2, 2.5, 3, 3.5]) { const s = document.createElement('span'); s.textContent = m + ' m'; s.style.left = ((m / RES - R0) / RB * 100) + '%'; xl.appendChild(s); } }
+$('sub').addEventListener('change', e => { onlyChanges = e.target.checked; draw(); });
+
+/* camera as dots */
+const vcan = $('vid'), vctx = vcan.getContext('2d'), GW = 48, GH = 36, CELL = 10;
+function drawVideo(t) {
+  vctx.fillStyle = '#07061a'; vctx.fillRect(0, 0, vcan.width, vcan.height);
+  if (!rec.video) return;
+  const i = Math.min(rec.N - 1, Math.floor(t)), j = Math.min(rec.N - 1, i + 1), u = reduced ? 0 : t - i, a = i * GW * GH * 3, b = j * GW * GH * 3, v = rec.video;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const k = (y * GW + x) * 3;
+    vctx.fillStyle = `rgb(${v[a + k] + (v[b + k] - v[a + k]) * u | 0},${v[a + k + 1] + (v[b + k + 1] - v[a + k + 1]) * u | 0},${v[a + k + 2] + (v[b + k + 2] - v[a + k + 2]) * u | 0})`;
+    vctx.beginPath(); vctx.arc(x * CELL + 5, y * CELL + 5, 4.7, 0, 6.2832); vctx.fill();
+  }
+}
+
+/* predictions */
+function current(i) { let k = -1; for (let j = 0; j < rec.wins.length; j++) if (rec.endIdx[j] <= i) k = j; return k; }
+function showModel(name, w, i) {
+  const v = $('v-' + name), c = $('c-' + name), m = $('m-' + name), t = $('t-' + name);
+  if (!w) { v.className = 'w'; v.textContent = rec.busy ? 'Working it out…' : `Waiting for 16 frames (${Math.min(16, i + 1)})`; c.textContent = ''; m.style.left = '50%'; t.className = 'truth'; t.innerHTML = '&nbsp;'; return; }
+  const p = w[name], lying = p >= 0.5;
+  v.className = lying ? 'l' : 'n'; v.textContent = lying ? 'Lying' : 'Not lying'; c.textContent = Math.round(Math.max(p, 1 - p) * 100) + '% sure'; m.style.left = (p * 100) + '%';
+  if (!w.truth) { t.className = 'truth'; t.textContent = 'No label in this file'; return; }
+  const ok = lying === (w.truth === 'lying');
+  t.className = 'truth ' + (ok ? 'ok' : 'bad'); t.textContent = (ok ? '✓ Right' : '✗ Wrong') + '. The label says ' + (w.truth === 'lying' ? 'lying' : 'not lying');
+}
+
+/* ---------- 3D point cloud ---------- */
+let cloud = null;
+try {
+  const canvas = $('cloud'), renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.enablePan = false; controls.target.set(0, -1.7, 0); controls.minDistance = 3; controls.maxDistance = 14;
+  const view = (pos) => { camera.position.set(...pos); controls.update(); };
+  view([5.2, 0.2, 5.8]);
+  const g = new THREE.Group(); scene.add(g);
+  g.rotation.y = Math.PI;   // turn 180° about the vertical axis so the points line up with the camera image
+  const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), new THREE.MeshBasicMaterial({ color: 0xf6f3ff })); g.add(sensor);
+  const cone = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ConeGeometry(2.4, 2.0, 4, 1, true)), new THREE.LineBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: 0.5 }));
+  cone.position.y = -1.0; cone.rotation.y = Math.PI / 4; g.add(cone);
+  const grid = new THREE.GridHelper(6, 12, 0x6a55d8, 0x33297a); grid.position.y = -2.0; g.add(grid);
+  const TRAIL = 12, MAXP = TRAIL * 16;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(MAXP * 3), col = new Float32Array(MAXP * 3), alp = new Float32Array(MAXP), siz = new Float32Array(MAXP);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aAlpha', new THREE.BufferAttribute(alp, 1)); geo.setAttribute('aSize', new THREE.BufferAttribute(siz, 1));
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+    uniforms: { uPx: { value: 110 } },
+    vertexShader: `uniform float uPx; attribute float aAlpha; attribute float aSize; varying vec3 vC; varying float vA; void main(){ vC=color; vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aSize*uPx/-mv.z; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d=distance(gl_PointCoord,vec2(.5)); float a=(smoothstep(.5,.3,d)*.75+smoothstep(.22,.0,d)*.6)*vA; if(a<.01) discard; gl_FragColor=vec4(vC,a); }` });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; g.add(pts);
+  const cA = new THREE.Color(0x36f1cd), cB = new THREE.Color(0xffffff), cC = new THREE.Color(0xff3d9a), tmp = new THREE.Color();
+  const fit = () => { mat.uniforms.uPx.value = 110 * renderer.getPixelRatio(); const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  new ResizeObserver(fit).observe(canvas); fit();
+  cloud = {
+    set(i) {
+      let n = 0;
+      for (let k = TRAIL - 1; k >= 0; k--) {
+        const fr = rec.points[i - k]; if (!fr) continue; const age = k / TRAIL;
+        for (const [x, y, z, v, snr] of fr) {
+          if (n >= MAXP) break;
+          pos.set([x, -y, z], n * 3);
+          const u = Math.max(-1, Math.min(1, v / 0.5)); (u < 0 ? tmp.lerpColors(cB, cA, -u) : tmp.lerpColors(cB, cC, u)); col.set([tmp.r, tmp.g, tmp.b], n * 3);
+          alp[n] = 1 - age * 0.85; siz[n] = (0.8 + Math.min(snr, 40) / 40 * 0.9) * (1 - age * 0.35) * (k === 0 ? 1.25 : 1); n++;
+        }
+      }
+      geo.setDrawRange(0, n); for (const a of ['position', 'color', 'aAlpha', 'aSize']) geo.attributes[a].needsUpdate = true;
+    },
+    render() { controls.update(); renderer.render(scene, camera); }
+  };
+  $('vTop').onclick = () => { camera.position.set(0.001, 6, 0.001); controls.target.set(0, -2, 0); camera.up.set(0, 0, -1); controls.update(); };
+  $('vSide').onclick = () => { camera.up.set(0, 1, 0); controls.target.set(0, -1.7, 0); camera.position.set(5.2, 0.2, 5.8); controls.update(); };
+} catch (e) { $('nowebgl').style.display = 'grid'; document.querySelector('.cloud .tools').style.display = 'none'; }
+
+/* ---------- timeline ---------- */
+const tl = $('tl'), tctx = tl.getContext('2d'), LAB = 78, RH = 30, GAP = 10, TOP = 6;
+const LYING = '#36f1cd', NOT = '#ff3d9a';
+function drawTimeline(t) {
+  const rows = rec.labels ? [['Labeled', 'truth'], ['CNN-GRU', 'rnn'], ['PointNet', 'pointnet']] : [['CNN-GRU', 'rnn'], ['PointNet', 'pointnet']], N = rec.N;
+  const dpr = Math.min(devicePixelRatio, 2), w = tl.clientWidth, h = TOP + rows.length * (RH + GAP) + 12;
+  if (tl.width !== Math.round(w * dpr) || tl.height !== Math.round(h * dpr)) { tl.width = Math.round(w * dpr); tl.height = Math.round(h * dpr); tl.style.height = h + 'px'; }
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.clearRect(0, 0, w, h);
+  const x0 = LAB, W = w - LAB - 2, fx = f => x0 + f / N * W;
+  tctx.font = '12px "Space Grotesk",sans-serif'; tctx.textBaseline = 'middle';
+  rows.forEach(([label, key], r) => {
+    const y = TOP + r * (RH + GAP); tctx.fillStyle = '#a9a3d6'; tctx.fillText(label, 0, y + RH / 2);
+    const cell = (a, b, lying) => { tctx.fillStyle = lying ? LYING : NOT; tctx.globalAlpha = 0.88; tctx.beginPath(); tctx.roundRect(fx(a) + 0.5, y, Math.max(1, fx(b) - fx(a) - 1), RH, 5); tctx.fill(); tctx.globalAlpha = 1; };
+    if (key === 'truth') { let s = 0; for (let i = 1; i <= N; i++) if (i === N || rec.labels[i] !== rec.labels[s]) { cell(s, i, rec.labels[s] === 'lying'); s = i; } }
+    else {
+      tctx.fillStyle = 'rgba(255,255,255,.06)'; tctx.beginPath(); tctx.roundRect(x0, y, W, RH, 5); tctx.fill();
+      rec.wins.forEach((win, j) => { const a = rec.endIdx[j], b = j + 1 < rec.wins.length ? rec.endIdx[j + 1] : (rec.busy ? a + STRIDE : N); cell(a, Math.min(b, N), win[key] >= 0.5); });
+    }
+  });
+  const px = fx(t); tctx.fillStyle = '#fff'; tctx.shadowColor = '#fff'; tctx.shadowBlur = 12; tctx.fillRect(px - 1, 0, 2, h - 6); tctx.shadowBlur = 0;
+}
+const seekFromEvent = e => { const r = tl.getBoundingClientRect(), W = r.width - LAB - 2; setCur((e.clientX - r.left - LAB) / W * rec.N); };
+tl.addEventListener('pointerdown', e => { if (!rec) return; seeking = true; tl.setPointerCapture(e.pointerId); seekFromEvent(e); });
+tl.addEventListener('pointermove', e => { if (seeking) seekFromEvent(e); });
+tl.addEventListener('pointerup', () => { seeking = false; });
+
+/* ---------- player ---------- */
+const fmt = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const limit = () => rec.busy ? Math.max(0, rec.ready - 0.001) : rec.N - 0.001;
+function setCur(v) { cur = Math.max(0, Math.min(limit(), v)); draw(); }
+function draw() {
+  if (!rec) return;
+  const i = Math.min(rec.N - 1, Math.floor(cur));
+  drawVideo(cur); drawHeat(i); cloud?.set(i);
+  const k = current(i), w = k >= 0 ? rec.wins[k] : null; showModel('rnn', w, i); showModel('pointnet', w, i);
+  drawTimeline(cur); $('time').textContent = `${fmt(cur / FPS)} / ${fmt(rec.N / FPS)}`; $('seek').value = Math.round(cur / rec.N * 1000);
+}
+function setPlaying(p) { playing = p; $('play').setAttribute('aria-label', p ? 'Pause' : 'Play'); $('playIcon').innerHTML = p ? '<rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/>' : '<path d="M7 4.5v15l13-7.5z"/>'; }
+$('play').onclick = () => { if (!rec) return; if (!playing && cur >= rec.N - 1) cur = 0; setPlaying(!playing); };
+$('seek').addEventListener('input', e => rec && setCur(e.target.value / 1000 * rec.N));
+$('speed').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.s; $('speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); $('play').click(); } });
+addEventListener('resize', () => draw());
+
+let last = performance.now(), visible = true;
+new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe($('stage'));
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; drawField(now / 1000);
+  if (rec && playing && !seeking) {
+    if (wait > 0) wait -= dt;
+    else { cur += dt * FPS * speed; if (cur >= rec.N) { cur = 0; wait = 1.2; } else if (rec.busy && cur > limit()) cur = limit(); draw(); }
+  }
+  if (visible) cloud?.render();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- choose what to show ---------- */
+const status = $('status');
+function say(msg, err = false) { status.className = 'status' + (err ? ' err' : ''); status.textContent = msg; }
+function select(which) { document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.rec === which || (which === 'own' && c.id === 'ownBtn')))); }
+function show(newRec) {
+  rec = newRec; cur = 0; wait = 0;
+  $('stage').classList.toggle('novideo', !rec.video);
+  $('tlNote').textContent = rec.labels ? 'Top row: what a person labeled by hand. Other rows: the models, one guess every 1.6 s. Click to jump.' : 'The models guess every 1.6 s. This file has no labels, so nothing is checked. Click to jump.';
+  setPlaying(!reduced); draw();
+}
+let shown = 'a';
+async function loadRecording(name) {
+  const token = ++loadToken; select(name); shown = name; say(''); $('loading').classList.remove('done'); $('loading').textContent = 'Loading the recording…';
+  try {
+    const base = `data/${name}/`;
+    const [meta, hmBuf, vidBuf] = await Promise.all([fetch(base + 'demo.json').then(r => r.json()), fetch(base + 'heatmap.bin').then(r => r.arrayBuffer()), fetch(base + 'video.bin').then(r => r.arrayBuffer())]);
+    if (token !== loadToken) return;
+    const hm = new Uint8Array(hmBuf), N = meta.frames;
+    show({ N, hm, med: typicalValues(hm, N), video: new Uint8Array(vidBuf), labels: meta.labels, points: meta.points, wins: meta.windows, endIdx: meta.windows.map(w => w.end), ready: N, busy: false });
+    $('loading').classList.add('done');
+  } catch (e) { $('loading').textContent = 'Could not load this recording.'; say('Could not load this recording.', true); }
+}
+$('picker').addEventListener('click', e => { const b = e.target.closest('.chip[data-rec]'); if (b) loadRecording(b.dataset.rec); });
+
+/* ---------- your own file: read the .h5, run both models in this browser ---------- */
+const CDN = { ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/', h5: 'https://cdn.jsdelivr.net/npm/h5wasm@0.7.8/dist/esm/hdf5_hl.js' };
+$('ownBtn').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) runOwnFile(f); });
+
+async function readH5(file) {
+  const h5 = (await import(CDN.h5)).default, { FS } = await h5.ready;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...bytes.slice(1, 4)) !== 'HDF') throw new Error('This is not an HDF5 (.h5) file.');
+  const path = 'upload.h5'; FS.writeFile(path, bytes);
+  const f = new h5.File(path, 'r');
+  try {
+    const H = f.get('heatmap'), P = f.get('points');
+    if (!H || !P) throw new Error('The file needs two datasets named “heatmap” and “points”.');
+    const [N, R, D] = H.shape;
+    if (H.shape.length !== 3 || R !== 256 || D !== 16) throw new Error(`“heatmap” must have shape N × 256 × 16 (Config_4). Yours is ${H.shape.join(' × ')}.`);
+    if (N < WLEN) throw new Error(`The file has ${N} frames. The models need at least ${WLEN}.`);
+    if (P.shape.length !== 2 || P.shape[1] < 6) throw new Error('“points” must have shape M × 6: frame, x, y, z, Doppler, SNR.');
+    return { N, heat: Float32Array.from(H.value), points: Float32Array.from(P.value), pc: P.shape[1], pn: P.shape[0] };
+  } finally { f.close(); FS.unlink(path); }
+}
+const sleep = () => new Promise(r => setTimeout(r, 0));
+async function runOwnFile(file) {
+  const token = ++loadToken; select('own'); $('loading').classList.add('done');
+  try {
+    say('Reading the file…');
+    const d = await readH5(file); if (token !== loadToken) return;
+    const { N } = d;
+    // screen version of the heatmap: dB, Doppler shifted to the middle, bins 8 to 168
+    const hm = new Uint8Array(N * RB * DB), db = new Float32Array(N * RB * DB), px = [];
+    for (let f = 0; f < N; f++) for (let r = 0; r < RB; r++) for (let j = 0; j < DB; j++) db[(f * RB + r) * DB + j] = d.heat[(f * 256 + r + R0) * 16 + (j + 8) % 16] / 512 * 6;
+    const sorted = db.slice(0, Math.min(db.length, 4_000_000)).sort(), lo = sorted[sorted.length * 0.05 | 0], hi = sorted[sorted.length * 0.995 | 0];
+    for (let i = 0; i < db.length; i++) hm[i] = Math.max(0, Math.min(255, (db[i] - lo) / Math.max(1e-6, hi - lo) * 255));
+    const points = Array.from({ length: N }, () => []), byFrame = Array.from({ length: N }, () => []);
+    for (let i = 0; i < d.pn; i++) { const o = i * d.pc, f = Math.round(d.points[o]); if (f >= 0 && f < N) { const p = [d.points[o + 1], d.points[o + 2], d.points[o + 3], d.points[o + 4], d.points[o + 5]]; points[f].push(p); byFrame[f].push(p); } }
+    const R = { N, hm, med: typicalValues(hm, N), video: null, labels: null, points, wins: [], endIdx: [], ready: 0, busy: true, own: true };
+    show(R); setPlaying(true);
+
+    say('Loading the models…');
+    const ort = await import(CDN.ort + 'ort.min.mjs'); ort.env.wasm.wasmPaths = CDN.ort; ort.env.wasm.numThreads = 1;
+    const [sr, sp, info] = await Promise.all([ort.InferenceSession.create('models/rnn-a.onnx', { executionProviders: ['wasm'] }), ort.InferenceSession.create('models/pointnet-a.onnx', { executionProviders: ['wasm'] }), fetch('models/models.json').then(r => r.json())]);
+    if (token !== loadToken) return;
+    const li = info['rnn-a'].classes.indexOf('lying'), lp = info['pointnet-a'].classes.indexOf('lying');
+    const prob = (logits, idx) => { const m = Math.max(...logits), e = Array.from(logits, v => Math.exp(v - m)); return e[idx] / e.reduce((a, b) => a + b, 0); };
+    const total = Math.floor((N - WLEN) / STRIDE) + 1, t0 = performance.now(); let done = 0;
+    for (let s = 0; s + WLEN <= N; s += STRIDE) {
+      if (token !== loadToken) return;
+      // CNN-GRU: log1p of the raw heatmaps of 16 frames
+      const x = new Float32Array(WLEN * 256 * 16); for (let k = 0; k < x.length; k++) x[k] = Math.log1p(d.heat[s * 4096 + k]);
+      const pr = prob((await sr.run({ x: new ort.Tensor('float32', x, [1, WLEN, 1, 256, 16]) })).logits.data, li);
+      // PointNet: the strongest 128 points of the window, in their original order
+      const rows = []; for (let k = 0; k < WLEN; k++) for (const p of byFrame[s + k]) rows.push([p[0], p[1], p[2], p[3], p[4], k / (WLEN - 1)]);
+      let keep = rows.map((_, i) => i); if (rows.length > 128) keep = keep.sort((a, b) => rows[b][4] - rows[a][4] || a - b).slice(0, 128).sort((a, b) => a - b);
+      const px7 = new Float32Array(128 * 7); keep.forEach((ri, n) => { px7.set(rows[ri], n * 7); px7[n * 7 + 6] = 1; });
+      const pp = prob((await sp.run({ x: new ort.Tensor('float32', px7, [1, 128, 7]) })).logits.data, lp);
+      R.wins.push({ start: s, end: s + WLEN - 1, rnn: pr, pointnet: pp }); R.endIdx.push(s + WLEN - 1); R.ready = s + WLEN; done++;
+      const eta = (performance.now() - t0) / done * (total - done) / 1000;
+      status.className = 'status'; status.innerHTML = `<progress max="${total}" value="${done}"></progress>Running both models in your browser: ${done} of ${total} guesses${eta > 2 ? `, about ${Math.round(eta)} s left` : ''}`;
+      if (done % 2 === 0) await sleep();
+    }
+    R.busy = false; say(`Done. ${total} guesses from both models. Nothing left your computer. These models trained without Volunteer A, so if your recording is of someone they trained on, they will look better than they are.`);
+  } catch (e) { if (!rec.own || rec.busy) { select(shown); if (rec.own) { loadRecording(shown); } } say(e.message || 'Could not read this file.', true); console.error(e); }
+}
+
+/* ---------- how often they are right ---------- */
+fetch('data/recordings.json').then(r => r.json()).then(list => {
+  summary = list;
+  const names = { a: 'A', b: 'B', c: 'C' }, pct = v => Math.round(v * 100) + '%';
+  $('howOften').textContent = 'Share of guesses that match the hand labels. ' + list.map(r => `Volunteer ${names[r.name]}: CNN-GRU ${pct(r.accuracy.rnn)}, PointNet ${pct(r.accuracy.pointnet)}.`).join(' ') + ' Radar signals vary a lot between people, so the models do well on one person and badly on another. Take each recording as one example, not a promise.';
+  list.forEach(r => { const b = document.querySelector(`.chip[data-rec="${r.name}"]`); if (b) b.insertAdjacentHTML('beforeend', `<small>${r.minutes} min</small>`); });
+}).catch(() => { $('howOften').textContent = 'The models do well on some people and badly on others. Take each recording as one example, not a promise.'; });
+
+requestAnimationFrame(frame);
+loadRecording('a');
+</script>
+</body>
+</html>
