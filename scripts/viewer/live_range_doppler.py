@@ -116,9 +116,13 @@ def live_frames(uart):
     try:
         yield from uart.read_continuous()
     finally:
-        uart.cliCom.write(b"sensorStop\n")
-        uart.cliCom.close()
-        uart.dataCom.close()
+        try:
+            uart.cliCom.write(b"sensorStop\n")
+        finally:
+            try:
+                uart.cliCom.close()
+            finally:
+                uart.dataCom.close()
 
 
 def replay_frames(directory: str, cfg: ConfigFile, fps: float):
