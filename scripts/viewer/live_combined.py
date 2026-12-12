@@ -19,11 +19,12 @@ from vt_radar.config.ti_config import ConfigFile
 from vt_radar.parsing_utils.parseFrame import parseStandardFrame
 
 if __package__:
-    from scripts.viewer.live_range_doppler import DEFAULT_CFG, connect_radar, live_frames, to_db
+    from scripts.viewer.live_range_doppler import connect_radar, live_frames, to_db
 else:
-    from live_range_doppler import DEFAULT_CFG, connect_radar, live_frames, to_db
+    from live_range_doppler import connect_radar, live_frames, to_db
 
 REPO = Path(__file__).resolve().parents[2]
+DEFAULT_CFG = REPO / "config/radar/Config_4_posture.cfg"
 DEFAULT_RNN_CHECKPOINT = REPO / "results/habrok/focused-rnn/fold-01/refinement/checkpoint.pt"
 DEFAULT_POINTNET_CHECKPOINT = (
     REPO / "results/habrok/focused-pointnet/final-local/20261205-134303_pointnet_final/final.pt"
@@ -196,7 +197,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rnn-checkpoint", default=str(DEFAULT_RNN_CHECKPOINT))
     parser.add_argument("--pointnet-checkpoint", default=str(DEFAULT_POINTNET_CHECKPOINT))
-    parser.add_argument("--cfg-file", default=str(DEFAULT_CFG))
+    parser.add_argument(
+        "--cfg-file",
+        default=str(DEFAULT_CFG),
+        help="TI profile (default: Config_4 posture recording profile)",
+    )
     args = parser.parse_args()
 
     from config.loader import load_data_config
@@ -226,6 +231,7 @@ def main() -> None:
     no_recent_timeout = max(2.0, 3.0 / sensor_fps)
     predictor = CombinedPrediction(rnn, pointnet, window_len, stride, max_points, heatmap_shape)
 
+    print(f"Radar profile: {args.cfg_file} | {sensor_fps:g} FPS | {window_len} frames per prediction window", flush=True)
     uart = connect_radar(cfg)
     latest: dict[str, Any] = {
         "heatmap": None,
@@ -381,6 +387,7 @@ def main() -> None:
             _mark_stale_if_needed(latest, time.monotonic(), no_recent_timeout)
             heatmap = latest["heatmap"]
             frame_num = latest["frame_num"]
+            point_count = len(latest["points"])
             point_history = list(latest["point_history"])
             points = (
                 np.concatenate(point_history, axis=0)
@@ -424,7 +431,7 @@ def main() -> None:
             header.set_text("Connected | waiting for radar frames ...")
         else:
             frame_text = f"Frame {frame_num}" if frame_num is not None else "waiting for radar frames"
-            header.set_text(f"Connected | {frame_text} | {rate:.1f} FPS")
+            header.set_text(f"Connected | {frame_text} | {rate:.1f} FPS | {point_count} points in latest frame")
 
     _ = FuncAnimation(fig, update, interval=50, cache_frame_data=False)
     plt.tight_layout()

@@ -57,11 +57,11 @@ or configuration, not the package.
 python main.py record --cfg-file config/radar/Config_4.cfg
 ```
 
-| Flag | Default | Meaning |
-| --- | --- | --- |
-| `--cfg-file` | *(required)* | Path to a TI radar `.cfg`. Ready-to-use configs are bundled in `config/radar/`. |
-| `--camera-port` | `1` | Webcam index for synchronized video. See below. |
-| `--out-dir` | `recording` | Base output directory where `<YYYYMMDD_HHMMSS>/` session folders are written. |
+| Flag              | Default        | Meaning                                                                             |
+| ----------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `--cfg-file`    | *(required)* | Path to a TI radar `.cfg`. Ready-to-use configs are bundled in `config/radar/`. |
+| `--camera-port` | `1`          | Webcam index for synchronized video. See below.                                     |
+| `--out-dir`     | `recording`  | Base output directory where `<YYYYMMDD_HHMMSS>/` session folders are written.     |
 
 A spinner shows it is running. Stop with **Ctrl-C** — the last partial chunk is flushed to
 disk before exit, so you never lose more than the frames still in memory.
@@ -135,14 +135,14 @@ generic.
 
 ### Recording troubleshooting
 
-| Symptom | Cause / fix |
-| --- | --- |
-| No ports found, or connect fails | Unplug/replug the EVM and retry. The radar often needs a USB power-cycle between runs — a previous run can leave the sensor in a started state. |
-| Permission denied on the serial port (Linux) | You are not in the `dialout` group. See Requirements. |
-| Spinner runs, but chunks stay empty / no frames | The `.cfg` was not accepted by this EVM. Try one of the other configs in `cfgs/` — they target different SDK demos and antenna layouts. |
-| `Webcam on '1' not opened` | Wrong `--camera-port`, or the camera is in use by another app (Teams, Zoom, the browser). Radar recording still proceeds. |
-| Recording stops on its own after a while | The camera stopped returning frames, which ends the capture loop. Re-run without video (`--camera-port 99`) to confirm, then check the USB camera / hub. |
-| Nothing at all is written | You stopped before the first 500 frames *and* the process was killed rather than Ctrl-C'd. Only Ctrl-C flushes the partial chunk. |
+| Symptom                                         | Cause / fix                                                                                                                                                |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No ports found, or connect fails                | Unplug/replug the EVM and retry. The radar often needs a USB power-cycle between runs — a previous run can leave the sensor in a started state.           |
+| Permission denied on the serial port (Linux)    | You are not in the `dialout` group. See Requirements.                                                                                                    |
+| Spinner runs, but chunks stay empty / no frames | The `.cfg` was not accepted by this EVM. Try one of the other configs in `cfgs/` — they target different SDK demos and antenna layouts.               |
+| `Webcam on '1' not opened`                    | Wrong `--camera-port`, or the camera is in use by another app (Teams, Zoom, the browser). Radar recording still proceeds.                                |
+| Recording stops on its own after a while        | The camera stopped returning frames, which ends the capture loop. Re-run without video (`--camera-port 99`) to confirm, then check the USB camera / hub. |
+| Nothing at all is written                       | You stopped before the first 500 frames *and* the process was killed rather than Ctrl-C'd. Only Ctrl-C flushes the partial chunk.                        |
 
 ## 4. Replay and analyze
 
@@ -162,15 +162,15 @@ for frame in ds:
 
 ### What a frame gives you
 
-| Accessor | Type | Contents |
-| --- | --- | --- |
-| `frame.timestamp` | `datetime` | UTC capture time |
-| `frame.output.pointcloud` | `PointCloud` `(N, 7)` | detected points this frame |
-| `frame.output.trackdata` | `TrackData` `(M, 16)` | tracked targets (tracking configs only) |
-| `frame.output.num_detected_points` | `int` | point count |
-| `frame.output.num_detected_tracks` | `int` | track count |
-| `frame.image` | `Image` (H, W, 3) RGB | decoded webcam image, empty if none |
-| `frame.frame` | `bytes` | the raw TLV payload, if you want to parse it yourself |
+| Accessor                             | Type                      | Contents                                              |
+| ------------------------------------ | ------------------------- | ----------------------------------------------------- |
+| `frame.timestamp`                  | `datetime`              | UTC capture time                                      |
+| `frame.output.pointcloud`          | `PointCloud` `(N, 7)` | detected points this frame                            |
+| `frame.output.trackdata`           | `TrackData` `(M, 16)` | tracked targets (tracking configs only)               |
+| `frame.output.num_detected_points` | `int`                   | point count                                           |
+| `frame.output.num_detected_tracks` | `int`                   | track count                                           |
+| `frame.image`                      | `Image` (H, W, 3) RGB   | decoded webcam image, empty if none                   |
+| `frame.frame`                      | `bytes`                 | the raw TLV payload, if you want to parse it yourself |
 
 TLV parsing and JPEG decoding are **lazy and cached** — iterating a dataset and touching
 only `frame.timestamp` costs almost nothing.
@@ -184,13 +184,13 @@ only `frame.timestamp` costs almost nothing.
 df = frame.output.pointcloud.to_pandas()
 ```
 
-| Column | Unit | Meaning |
-| --- | --- | --- |
-| `x`, `y`, `z` | m | position, sensor-relative cartesian |
-| `Doppler` | m/s | radial velocity (+ away from the sensor) |
-| `SNR` | see below | signal strength |
-| `Noise` | see below | noise floor |
-| `Track index` | — | id of the track this point was assigned to |
+| Column              | Unit      | Meaning                                    |
+| ------------------- | --------- | ------------------------------------------ |
+| `x`, `y`, `z` | m         | position, sensor-relative cartesian        |
+| `Doppler`         | m/s       | radial velocity (+ away from the sensor)   |
+| `SNR`             | see below | signal strength                            |
+| `Noise`           | see below | noise floor                                |
+| `Track index`     | —        | id of the track this point was assigned to |
 
 Which columns are actually populated depends on the TLV the cfg makes the device emit, and
 this trips people up:
@@ -333,7 +333,6 @@ rather than through this folder's own history.
   git pull
   pip install -e .          # only if dependencies changed
   ```
-
 - **If you received an archive**, you will simply be sent a newer one. Unpack it alongside
   the old copy rather than over it, and re-run `pip install -e .` in the new folder. Your
   `recording/` directories are yours — they are never part of a drop, so nothing you
