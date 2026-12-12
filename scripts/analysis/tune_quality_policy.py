@@ -9,10 +9,9 @@ order, from presence_events.csv), as the live viewer does. The remaining empty f
 Windows are window_len consecutive frames (stride 8) with one occupancy state and no frame gap.
 
 Proposals:
-    visibility_min, gradient_min   95th percentile over held-out empty windows
-    z_change                       99th percentile of |Z| over held-out empty ROI cells
-    roi_points_min, snr_min_db     10th percentile over occupied windows
-    empty_frame_fraction_max       90th percentile over occupied windows (at least 1/window_len)
+    visibility_min     95th percentile over held-out empty windows
+    roi_points_min     10th percentile over occupied windows
+    empty_frames_max   90th percentile over occupied windows
 
 The script prints a report and a YAML block. It does not write config/quality.yaml.
 """
@@ -97,20 +96,16 @@ def recording_windows(rec_dir, policy):
                        "present": meta.present[i], "lying": meta.lying[i]})
 
     empty = [f for f in frames if f["present"] is False]
-    reference, held_out_z = None, []
+    reference, fit_ids = None, set()
     if len(empty) >= policy.reference_frames + policy.window_len:
         fit = empty[: policy.reference_frames]
         reference = fit_empty_reference([f["data"].range_doppler_heatmap for f in fit], context, policy)
         fit_ids = {f["i"] for f in fit}
-        for f in empty[policy.reference_frames:]:
-            held_out_z.append(np.abs(reference.standardise(f["data"].range_doppler_heatmap)[context.range_roi]).ravel())
-    else:
-        fit_ids = set()
 
     for f in frames:
-        points, declared, snr_ok = points_from_frame(f["data"])
+        points, declared = points_from_frame(f["data"])
         f["metrics"] = measure_frame(f["data"].range_doppler_heatmap, points, context, reference, policy,
-                                     f["data"].frame_num, "present" if f["present"] else "empty", declared, snr_ok)
+                                     f["data"].frame_num, declared)
 
     out = []
     for start in range(0, len(frames) - policy.window_len + 1, STRIDE):
@@ -124,9 +119,9 @@ def recording_windows(rec_dir, policy):
             kind = "unreviewed" if None in labels else ("lying" if "lying" in labels else "not_lying")
         else:
             kind = "empty"
-        m = window_measurements([f["metrics"] for f in win], policy)
+        m = window_measurements([f["metrics"] for f in win])
         out.append({"recording": rec_dir.name, "config": context.config_hash, "kind": kind, **m})
-    return out, held_out_z, len(empty), reference is not None
+    return out, len(empty), reference is not None
 
 
 def pct(series, q):
@@ -143,12 +138,11 @@ def main():
     logging.getLogger("data.annotations").setLevel(logging.ERROR)  # warns about every other recording
     policy = load_policy()
 
-    rows, z_cells = [], []
+    rows = []
     print(f"{'recording':32} {'config':16} {'empty frames':>12} {'reference':>9} {'windows':>7}")
     for rec_dir in find_recordings(args.recordings, args.include_excluded):
-        windows, z, n_empty, has_ref = recording_windows(rec_dir, policy)
+        windows, n_empty, has_ref = recording_windows(rec_dir, policy)
         rows += windows
-        z_cells += z
         config = windows[0]["config"] if windows else "-"
         print(f"{rec_dir.name:32} {config:16} {n_empty:12d} {'yes' if has_ref else 'no':>9} {len(windows):7d}")
     df = pd.DataFrame(rows)
@@ -157,60 +151,37 @@ def main():
     if df.config.nunique() > 1:
         print(f"\nnote: {df.config.nunique()} different cfg contents are pooled")
 
-    cols = ["visibility_median", "gradient_detail", "changed_fraction_median", "gini_median", "roi_points",
-            "empty_roi_frame_fraction", "median_point_snr_db", "point_overflow_fraction"]
     print("\nmedian per window kind (n = windows):")
-    summary = df.groupby("kind")[cols].median()
+    summary = df.groupby("kind")[["visibility_median", "roi_points", "empty_frame_fraction"]].median()
     summary.insert(0, "n", df.groupby("kind").size())
     print(summary.round(3).to_string())
-    print("\nmedian visibility per recording with a reference (empty is held out):")
-    per_rec = df[df.visibility_median.notna()].pivot_table(index="recording", columns="kind",
-                                                           values="visibility_median", aggfunc="median")
-    print(per_rec.round(1).to_string())
 
     empty = df[(df.kind == "empty") & df.visibility_median.notna()]
     occupied = df[df.kind.isin(["lying", "not_lying", "unreviewed"])]
-    t = dict(policy.thresholds)
-    proposals = {}
-    if len(empty):
-        proposals["visibility_min"] = pct(empty.visibility_median, 95)
-        proposals["gradient_min"] = pct(empty.gradient_detail, 95)
-    proposals["roi_points_min"] = pct(occupied.roi_points, 10)
-    proposals["empty_frame_fraction_max"] = max(pct(occupied.empty_roi_frame_fraction, 90) or 0, 1 / policy.window_len)
-    proposals["snr_min_db"] = pct(occupied.median_point_snr_db, 10)
-    z_change = float(np.percentile(np.concatenate(z_cells), 99)) if z_cells else None
+    t = policy.thresholds
+    proposals = {"visibility_min": pct(empty.visibility_median, 95), "roi_points_min": pct(occupied.roi_points, 10),
+                 "empty_frames_max": pct(occupied.empty_frame_fraction, 90)}
 
     print(f"\nheld-out empty windows: {len(empty)} from {empty.recording.nunique()} recordings")
     if len(empty) < 20:
-        print("warning: fewer than 20 held-out empty windows; heatmap proposals are unreliable")
-    for name in ("visibility_min", "gradient_min"):
-        v = proposals.get(name)
-        if v is None:
-            continue
-        col = "visibility_median" if name == "visibility_min" else "gradient_detail"
-        print(f"\n{name}: current {t[name]:g}, proposed {v:.3g}")
+        print("warning: fewer than 20 held-out empty windows; the visibility proposal is unreliable")
+    for name, col in (("visibility_min", "visibility_median"), ("roi_points_min", "roi_points"),
+                      ("empty_frames_max", "empty_frame_fraction")):
+        v = proposals[name]
+        ok = (lambda x, thr: x <= thr) if name.endswith("_max") else (lambda x, thr: x >= thr)
+        side = "at or below" if name.endswith("_max") else "at or above"
+        print(f"\n{name}: current {t[name]:g}, proposed {'n/a' if v is None else f'{v:.3g}'}")
         for kind, group in df.groupby("kind"):
             vals = group[col].dropna()
             if len(vals):
-                print(f"  {kind:11} at or above: current {np.mean(vals >= t[name]):6.1%}, "
-                      f"proposed {np.mean(vals >= v):6.1%}  (n={len(vals)})")
-    for name in ("roi_points_min", "empty_frame_fraction_max", "snr_min_db"):
-        v = proposals[name]
-        print(f"{name}: current {t[name]:g}, proposed {'n/a' if v is None else f'{v:.3g}'}")
-    if z_change is not None:
-        print(f"z_change: current {policy.z_change:g}, proposed {z_change:.3g}")
-    empty_pts = df[df.kind == "empty"].roi_points / policy.window_len
-    if len(empty_pts):
-        print(f"empty-scene ROI points per frame: median {empty_pts.median():.2f}, max {empty_pts.max():.2f}")
+                at_proposed = "" if v is None else f", proposed {np.mean(ok(vals, v)):6.1%}"
+                print(f"  {kind:11} {side}: current {np.mean(ok(vals, t[name])):6.1%}{at_proposed}  (n={len(vals)})")
 
     print("\nproposed values for config/quality.yaml (review before you copy):")
-    if z_change is not None:
-        print(f"z_change: {z_change:.2f}")
     print("thresholds:")
     for name in t:
-        v = proposals.get(name)
+        v = proposals[name]
         print(f"  {name}: {t[name] if v is None or v <= 0 else round(v, 3)}")
-
 
 if __name__ == "__main__":
     main()

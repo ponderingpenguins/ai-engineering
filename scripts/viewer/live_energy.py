@@ -5,10 +5,8 @@
 
 Keys:
     b   collect a new empty-room reference (leave the room first); saved to --reference if given
-    o   occupancy: unknown -> present -> empty -> unknown
 
-Scores appear only when occupancy is "present" for the whole 16-frame window. Heatmap measurements
-need an empty-room reference. Thresholds and weights: config/quality.yaml. See src/vt_radar/quality.py.
+Scores appear once there are 16 frames; the window then rolls over the last 16 valid frames. Heatmap measurements need an empty-room reference. Thresholds: config/quality.yaml. See src/vt_radar/quality.py.
 """
 
 import argparse
@@ -24,9 +22,7 @@ from matplotlib.animation import FuncAnimation
 from vt_radar.config.ti_config import ConfigFile
 from vt_radar.parsing_utils.parseFrame import parseStandardFrame
 from vt_radar.quality import (
-    HEATMAP_TERMS,
-    OCCUPANCY_STATES,
-    POINT_TERMS,
+    TERMS,
     EmptyReference,
     QualityMonitor,
     context_from_config,
@@ -35,15 +31,14 @@ from vt_radar.quality import (
 )
 
 HISTORY_S = 60.0
-TERMS = HEATMAP_TERMS + POINT_TERMS
 
 
 def fmt(value, digits=0):
     return "n/a" if value is None else f"{value:.{digits}f}"
 
 
-def status_lines(w, monitor, occupancy, reference_frames):
-    lines = [f"occupancy: {occupancy}   (o to change)   profile: {w.profile}"]
+def status_lines(w, monitor, reference_frames):
+    lines = [f"policy: {w.policy_id}"]
     progress = monitor.reference_progress
     if progress is not None:
         lines.append(f"reference: collecting {progress}/{reference_frames}, keep the room empty")
@@ -52,19 +47,16 @@ def status_lines(w, monitor, occupancy, reference_frames):
     else:
         lines.append(f"reference: ready ({monitor.reference.n_frames} frames)")
     if w.status == "warming_up":
-        lines.append(f"warming up: {w.frames}/{monitor.policy.window_len} consecutive frames")
+        lines.append(f"warming up: {w.frames}/{monitor.policy.window_len} frames")
     else:
         m = w.measurements
         lines.append(f"heatmap {fmt(w.heatmap_score)} | points {fmt(w.pointcloud_score)} | "
                      f"combined {fmt(w.combined_score)}")
-        lines.append(f"visibility {fmt(m['visibility_median'], 1)} (p10 {fmt(m['visibility_p10'], 1)}) | "
-                     f"ROI points {m['roi_points']} | ROI empty {m['empty_roi_frames']}/{w.frames} | "
-                     f"SNR {fmt(m['median_point_snr_db'], 1)} dB")
-        lines.append(f"entropy {fmt(m['entropy_median'], 2)} | gini {fmt(m['gini_median'], 2)} | "
-                     f"contrast {fmt(m['contrast_median'], 2)} | gradient {fmt(m['gradient_detail'], 2)}")
-        for name in ("heatmap", "pointcloud"):
-            if name in w.reasons:
-                lines.append(f"no {name} score: {w.reasons[name]}")
+        n_empty = round(m["empty_frame_fraction"] * w.frames)
+        lines.append(f"visibility {fmt(m['visibility_median'], 1)} | ROI points {m['roi_points']} | "
+                     f"frames without ROI points {n_empty}/{w.frames}")
+        for name, reason in w.reasons.items():
+            lines.append(f"no {name} penalty: {reason}")
     lines.extend(f"warning: {text}" for text in w.warnings)
     if monitor.notice:
         lines.append(monitor.notice)
@@ -76,8 +68,6 @@ def main():
     parser.add_argument("--cfg-file", default=str(DEFAULT_CFG))
     parser.add_argument("--replay", help="recording directory to play back instead of the live radar")
     parser.add_argument("--reference", type=Path, help="empty-room reference .npz to load, and to save a new one to")
-    parser.add_argument("--profile", help="scoring profile from config/quality.yaml (default: its default_profile)")
-    parser.add_argument("--occupancy", choices=OCCUPANCY_STATES, default="unknown")
     parser.add_argument("--roi-range", nargs=2, type=float, metavar=("MIN", "MAX"), help="ROI range in metres")
     args = parser.parse_args()
 
@@ -87,7 +77,7 @@ def main():
         cfg_path = str(cfgs[0]) if cfgs else cfg_path
     cfg = ConfigFile()
     cfg.parseCfg(cfg_path)
-    policy = load_policy(args.profile)
+    policy = load_policy()
     if args.roi_range:
         from dataclasses import replace
 
@@ -111,7 +101,7 @@ def main():
 
     lock = threading.Lock()
     stop = threading.Event()
-    state: dict = {"occupancy": args.occupancy, "window": None, "heatmap": None,
+    state: dict = {"window": None, "heatmap": None,
                    "history": deque(), "saved": reference}
 
     def reader():
@@ -123,14 +113,11 @@ def main():
                 continue
             try:
                 data = parseStandardFrame(raw, cfg)
-            except Exception as e:  # a partial/garbled frame (e.g. right after reconnecting)
-                with lock:
-                    monitor.restart(f"corrupt frame skipped ({type(e).__name__}): starting a new quality window")
+            except Exception:  # a partial/garbled frame (e.g. right after reconnecting): skip it
                 continue
-            points, declared, snr_available = points_from_frame(data)
+            points, declared = points_from_frame(data)
             with lock:
-                window = monitor.push(data.frame_num, data.range_doppler_heatmap, points, state["occupancy"],
-                                      declared, snr_available)
+                window = monitor.push(data.frame_num, data.range_doppler_heatmap, points, declared)
                 state["window"] = window
                 state["heatmap"] = data.range_doppler_heatmap
                 now = time.monotonic()
@@ -149,7 +136,6 @@ def main():
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
 
-    plt.rcParams["keymap.zoom"] = [k for k in plt.rcParams["keymap.zoom"] if k != "o"]
     plt.rcParams["keymap.back"] = [k for k in plt.rcParams["keymap.back"] if k != "b"]
     fig = plt.figure(figsize=(14, 8))
     grid = fig.add_gridspec(2, 2, width_ratios=[1.3, 1], height_ratios=[1.4, 1])
@@ -191,9 +177,6 @@ def main():
         with lock:
             if event.key == "b":
                 monitor.start_reference()
-            elif event.key == "o":
-                i = OCCUPANCY_STATES.index(state["occupancy"])
-                state["occupancy"] = OCCUPANCY_STATES[(i + 1) % len(OCCUPANCY_STATES)]
 
     fig.canvas.mpl_connect("key_press_event", on_key)
 
@@ -201,9 +184,8 @@ def main():
         with lock:
             window, heatmap = state["window"], state["heatmap"]
             history = list(state["history"])
-            occupancy = state["occupancy"]
             reference = monitor.reference
-            lines_text = status_lines(window, monitor, occupancy, policy.reference_frames) if window else None
+            lines_text = status_lines(window, monitor, policy.reference_frames) if window else None
         if window is None:
             return
         if heatmap is not None and np.shape(heatmap) == context.shape:
@@ -212,7 +194,8 @@ def main():
                 lo, hi = np.percentile(shown, [5, 99.5])
             else:
                 shown, label = reference.standardise(heatmap), "Z (change / empty-room spread)"
-                lo, hi = -policy.z_change * 2, max(policy.thresholds["visibility_min"] * 2, 1.0)
+                hi = max(policy.thresholds["visibility_min"] * 2, 1.0)
+                lo = -hi / 2
             image.set_data(np.fft.fftshift(shown, axes=1))
             image.set_clim(lo, hi)
             colorbar.set_label(label)
@@ -225,9 +208,6 @@ def main():
             bar_labels[i].set_x(0.02 if value is None else min(value, 1.0) + 0.02)
             reason = window.reasons.get(name)
             bar_labels[i].set_text(f"{value:.2f}" if value is not None else f"n/a: {reason}" if reason else "")
-        used = set(policy.weights["heatmap"]) | set(policy.weights["pointcloud"])
-        for label, name in zip(ax_bars.get_yticklabels(), TERMS):
-            label.set_alpha(1.0 if name in used else 0.4)
         ax_bars.set_title("penalties" if window.status == "ready" else "penalties (warming up)")
 
         text.set_text("\n".join(lines_text))
