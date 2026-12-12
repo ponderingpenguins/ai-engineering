@@ -1,0 +1,227 @@
+{
+  "format": 1,
+  "model": "pointnet",
+  "people": [
+    "Bob",
+    "Dave",
+    "Frank",
+    "Ian"
+  ],
+  "data_sha256": "e87634015def7e591929e19bcfef7f10ffeaed365e9016e85f2c166b2bf3d194",
+  "preset": {
+    "training": {
+      "batch_size": 32,
+      "class_weights": true,
+      "oversample_ratio": null,
+      "epochs": 30,
+      "patience": 5,
+      "evals_per_epoch": 1
+    },
+    "grid": {
+      "learning_rate": [
+        0.0001,
+        0.0002,
+        0.0003,
+        0.0005,
+        0.001,
+        0.002,
+        0.003,
+        0.005
+      ],
+      "weight_decay": [
+        0,
+        1e-06,
+        1e-05,
+        0.0001,
+        0.0003,
+        0.001,
+        0.003,
+        0.01
+      ],
+      "dropout": [
+        0.2,
+        0.35,
+        0.5,
+        0.6
+      ],
+      "size": [
+        64,
+        128,
+        192,
+        256
+      ]
+    },
+    "models": {
+      "pointnet": {
+        "fixed": {
+          "point_dropout": 0.2
+        },
+        "augmentations": {
+          "point_drop": {
+            "nominal": 0.3,
+            "strengths": [
+              0.1,
+              0.2,
+              0.3,
+              0.4
+            ],
+            "unit": "probability"
+          },
+          "jitter": {
+            "nominal": 0.05,
+            "strengths": [
+              0.01,
+              0.025,
+              0.05,
+              0.075,
+              0.1
+            ],
+            "unit": "feature std"
+          },
+          "shift_m": {
+            "nominal": 0.3,
+            "strengths": [
+              0.275,
+              0.3,
+              0.325
+            ],
+            "unit": "m"
+          },
+          "height_m": {
+            "nominal": 0.2,
+            "strengths": [
+              0.175,
+              0.2,
+              0.225
+            ],
+            "unit": "m"
+          },
+          "tilt_deg": {
+            "nominal": 5,
+            "strengths": [
+              4,
+              5,
+              6
+            ],
+            "unit": "degrees"
+          },
+          "yaw_deg": {
+            "nominal": 180,
+            "strengths": [
+              160,
+              170,
+              180
+            ],
+            "unit": "degrees"
+          },
+          "mirror": {
+            "nominal": true,
+            "unit": "toggle"
+          },
+          "ghost_points": {
+            "nominal": 2,
+            "strengths": [
+              0.5,
+              1,
+              2,
+              3
+            ],
+            "unit": "mean points per window"
+          },
+          "snr_jitter_db": {
+            "nominal": 2,
+            "strengths": [
+              0.5,
+              1,
+              2,
+              3
+            ],
+            "unit": "dB"
+          },
+          "doppler_reverse": {
+            "nominal": true,
+            "unit": "toggle"
+          },
+          "localization_range_std_m": {
+            "nominal": 0.06,
+            "strengths": [
+              0.05,
+              0.06,
+              0.07
+            ],
+            "unit": "m"
+          },
+          "localization_angle_std_deg": {
+            "nominal": 3,
+            "strengths": [
+              2.5,
+              3,
+              3.5
+            ],
+            "unit": "degrees"
+          }
+        }
+      },
+      "rnn": {
+        "fixed": {
+          "feature_dropout": 0.3,
+          "feat_dim": 64
+        },
+        "augmentations": {
+          "noise": {
+            "nominal": 0.05,
+            "strengths": [
+              0.01,
+              0.025,
+              0.05,
+              0.1,
+              0.2
+            ],
+            "unit": "feature std"
+          },
+          "range_shift_bins": {
+            "nominal": 13,
+            "strengths": [
+              12,
+              13,
+              14
+            ],
+            "unit": "bins"
+          },
+          "floor_jitter": {
+            "nominal": 50,
+            "strengths": [
+              45,
+              50,
+              55
+            ],
+            "unit": "raw heatmap units"
+          },
+          "time_reverse": {
+            "nominal": true,
+            "unit": "toggle"
+          },
+          "doppler_reverse": {
+            "nominal": true,
+            "unit": "toggle"
+          }
+        }
+      }
+    }
+  },
+  "cohort_sha256": "41be1602dcfdb40ab4f9e99aceb0074463fde2b3d57509a56f33a7a10adc661f",
+  "windowing": {
+    "target": "lying_annotation",
+    "collapse_lying": true,
+    "window_len": 16,
+    "stride": 8,
+    "label_rule": "any_lying",
+    "max_points": 128
+  },
+  "split_seed": 0,
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}
