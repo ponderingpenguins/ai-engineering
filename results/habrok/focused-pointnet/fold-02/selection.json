@@ -1,0 +1,2723 @@
+{
+  "winner": "tuned",
+  "ablations": {
+    "point_drop": {
+      "nominal": 0.3,
+      "strengths": [
+        0.1,
+        0.2,
+        0.3,
+        0.4
+      ],
+      "unit": "probability",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "ac7bffd9dcfc17408bf55c78",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": -0.04121719426300541,
+          "f1_delta": {
+            "micro_f1": 0.07010309278350513,
+            "macro_f1": 0.07084928417879299,
+            "weighted_f1": 0.07255451386265632
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "cc43f3b325605e127d2b1462",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.03693978810833598,
+          "f1_delta": {
+            "micro_f1": 0.03711340206185565,
+            "macro_f1": 0.03702221673007067,
+            "weighted_f1": 0.037713907452435746
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "94f895227758f61fc207b398",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.09123063281258231,
+          "f1_delta": {
+            "micro_f1": 0.08659793814432981,
+            "macro_f1": 0.08815566787304574,
+            "weighted_f1": 0.09036071264514411
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "d8b034372a49cf911462e276",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.05019516719363243,
+          "f1_delta": {
+            "micro_f1": -0.03472222222222221,
+            "macro_f1": -0.049335388465823304,
+            "weighted_f1": -0.03704037182298048
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "0ad769767b475e37fe28b5b5",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": -0.0018423402636728592,
+          "f1_delta": {
+            "micro_f1": -0.02777777777777779,
+            "macro_f1": -0.02522745000595783,
+            "weighted_f1": -0.02474737975705943
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "97540894905a2dc1a86df22b",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.05876274723216712,
+          "f1_delta": {
+            "micro_f1": 0.0625,
+            "macro_f1": 0.05089203188460223,
+            "weighted_f1": 0.05719947639623313
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "83e63e61445d29a684e29de6",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.07096948716438539,
+          "f1_delta": {
+            "micro_f1": -0.04567307692307687,
+            "macro_f1": -0.07339976312199736,
+            "weighted_f1": -0.029311075503516415
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "130b95991c3545bc0d4142a2",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": -0.04493677989581443,
+          "f1_delta": {
+            "micro_f1": -0.028846153846153855,
+            "macro_f1": -0.030565457233970084,
+            "weighted_f1": -0.01706721843042669
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "c63ee66bb38ff10d7fa0c6af",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": -0.0011502099045263836,
+          "f1_delta": {
+            "micro_f1": -0.060096153846153855,
+            "macro_f1": -0.15336119883584132,
+            "weighted_f1": -0.04159905114391471
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.056462538394641236,
+        "Frank": -0.0034699734340691846,
+        "Ian": 0.00829416578801486
+      },
+      "mean_loss_delta": -0.017212782013565187,
+      "lower_mean_loss": true,
+      "people_improved": 2,
+      "passed": true
+    },
+    "jitter": {
+      "nominal": 0.05,
+      "strengths": [
+        0.01,
+        0.025,
+        0.05,
+        0.075,
+        0.1
+      ],
+      "unit": "feature std",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "55e9cce9dd6c2687444595d4",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.041498777006309384,
+          "f1_delta": {
+            "micro_f1": 0.01855670103092777,
+            "macro_f1": 0.019356482409335185,
+            "weighted_f1": 0.02090639382726145
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "a1c3e838d51349ba1e68a5e0",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": 0.008828706827743837,
+          "f1_delta": {
+            "micro_f1": -0.028865979381443307,
+            "macro_f1": -0.029193249611145333,
+            "weighted_f1": -0.029890736056358724
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "09bc9e375064fd0e8376c3d6",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": 0.014041880798294937,
+          "f1_delta": {
+            "micro_f1": -0.02268041237113405,
+            "macro_f1": -0.024390041241360905,
+            "weighted_f1": -0.025471097730912162
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "0620ac8fb145c076fbef5d17",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.04572753798702994,
+          "f1_delta": {
+            "micro_f1": 0.01157407407407407,
+            "macro_f1": 0.00949825546183003,
+            "weighted_f1": 0.009941977056494578
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "c58ac4b0e5310d246e562d60",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": -0.007551806975625686,
+          "f1_delta": {
+            "micro_f1": -0.02314814814814814,
+            "macro_f1": -0.02341336914273129,
+            "weighted_f1": -0.02137212321590165
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "5be93cfd0598f3a8d6ab2aa3",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.03135182934835057,
+          "f1_delta": {
+            "micro_f1": 0.09259259259259256,
+            "macro_f1": 0.08252164502164494,
+            "weighted_f1": 0.08558927569344243
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "2407dc38d8d9534fd20a7b78",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": -0.00690745968257403,
+          "f1_delta": {
+            "micro_f1": 0.009615384615384581,
+            "macro_f1": 0.03340748488307277,
+            "weighted_f1": 0.007225211611264215
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "7c2e1543d75ae0f9d237d53b",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.138661800994728,
+          "f1_delta": {
+            "micro_f1": -0.050480769230769273,
+            "macro_f1": -0.08099149713210252,
+            "weighted_f1": -0.031872000308936665
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "cb9986cfd1761b30932ccda0",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.06682242962990279,
+          "f1_delta": {
+            "micro_f1": -0.05288461538461531,
+            "macro_f1": -0.1776923076923077,
+            "weighted_f1": -0.039223372781065025
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": 0.021456454877449387,
+        "Frank": 0.002274633887684563,
+        "Ian": 0.06619225698068558
+      },
+      "mean_loss_delta": 0.029974448581939844,
+      "lower_mean_loss": false,
+      "people_improved": 0,
+      "passed": false
+    },
+    "shift_m": {
+      "nominal": 0.3,
+      "strengths": [
+        0.275,
+        0.3,
+        0.325
+      ],
+      "unit": "m",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "aea1523c1b280865d20acd9f",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.008518364124836475,
+          "f1_delta": {
+            "micro_f1": 0.028865979381443307,
+            "macro_f1": 0.02967149395412616,
+            "weighted_f1": 0.031174012662709805
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "f52acc62266d6f9842611485",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": 0.0061756315681215646,
+          "f1_delta": {
+            "micro_f1": 0.006185567010309256,
+            "macro_f1": 0.006153363893862118,
+            "weighted_f1": 0.006044570778036995
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "8b2ceb80f44fe847aaed6740",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.037327537745264705,
+          "f1_delta": {
+            "micro_f1": 0.09484536082474226,
+            "macro_f1": 0.09637629403762937,
+            "weighted_f1": 0.09869475078093315
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "e5389e7d8fee3bd6c719cc48",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.044335709359149045,
+          "f1_delta": {
+            "micro_f1": -0.0023148148148148806,
+            "macro_f1": -0.00581865201228382,
+            "weighted_f1": -0.0033133990625504595
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "6c5762b1b0bd160c1422a597",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": -0.034451334581911186,
+          "f1_delta": {
+            "micro_f1": -0.02314814814814814,
+            "macro_f1": -0.020799272198914864,
+            "weighted_f1": -0.02052832391947923
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "9642ffd267461a26743b5fa1",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.0672016282265554,
+          "f1_delta": {
+            "micro_f1": 0.09259259259259256,
+            "macro_f1": 0.08330912149246883,
+            "weighted_f1": 0.08580850355450853
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "440f88e9210e8c93abf43793",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": -0.0036208292573948753,
+          "f1_delta": {
+            "micro_f1": 0.016826923076923128,
+            "macro_f1": 0.05400060526217798,
+            "weighted_f1": 0.012346820689006055
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "608bb92d6b977ae13dafc570",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.03328008028350943,
+          "f1_delta": {
+            "micro_f1": -0.03125,
+            "macro_f1": -0.05355811500318697,
+            "weighted_f1": -0.01979334498312324
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "09313e72b079cd61c1b0bf4d",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.04694115234854154,
+          "f1_delta": {
+            "micro_f1": -0.0024038461538461453,
+            "macro_f1": -0.020779267850670524,
+            "weighted_f1": -0.002645328575013428
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.007544514017435555,
+        "Frank": -0.019105751149772515,
+        "Ian": 0.025533467791552033
+      },
+      "mean_loss_delta": -0.0003722657918853456,
+      "lower_mean_loss": true,
+      "people_improved": 2,
+      "passed": true
+    },
+    "height_m": {
+      "nominal": 0.2,
+      "strengths": [
+        0.175,
+        0.2,
+        0.225
+      ],
+      "unit": "m",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "ffa66c117c505bbf09122218",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.2335396563513254,
+          "f1_delta": {
+            "micro_f1": -0.2412371134020619,
+            "macro_f1": -0.29557710742965826,
+            "weighted_f1": -0.276145328901341
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "b02f4eb11678dd7980afd424",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": 0.22854472040104795,
+          "f1_delta": {
+            "micro_f1": -0.2865979381443299,
+            "macro_f1": -0.3475622529196649,
+            "weighted_f1": -0.3277284139532319
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "ef6b165d17e87232720e4e8e",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": 0.21181555969622468,
+          "f1_delta": {
+            "micro_f1": -0.4701030927835052,
+            "macro_f1": -0.4694997764947568,
+            "weighted_f1": -0.470261674497618
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "7a4ea515de05e33b51e63b5d",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.1482034462487659,
+          "f1_delta": {
+            "micro_f1": -0.01851851851851849,
+            "macro_f1": -0.09155595115455606,
+            "weighted_f1": -0.049051558948355334
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "631f40679b665a91e5952436",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.13038546993505284,
+          "f1_delta": {
+            "micro_f1": -0.07638888888888884,
+            "macro_f1": -0.11387412597693503,
+            "weighted_f1": -0.08450044319472749
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "75d56d060fa256ba8b9b4f8d",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": 0.06666869885917176,
+          "f1_delta": {
+            "micro_f1": -0.0023148148148148806,
+            "macro_f1": -0.01326576860557449,
+            "weighted_f1": -0.003252088931700592
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "45d59a6190b6940f701ecc21",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.12078182710297941,
+          "f1_delta": {
+            "micro_f1": 0.004807692307692291,
+            "macro_f1": -0.08189737687616527,
+            "weighted_f1": -0.0029813453655084254
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "dc0dbe6f86759dfa01b2112f",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.09181508659317553,
+          "f1_delta": {
+            "micro_f1": 0.009615384615384581,
+            "macro_f1": -0.0031193626835275268,
+            "weighted_f1": 0.004590624277017952
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "5e0d5f8e5fb63d3c123999a5",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.10752069486017093,
+          "f1_delta": {
+            "micro_f1": -0.012019230769230727,
+            "macro_f1": -0.26032840129917,
+            "weighted_f1": -0.024295450129084406
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": 0.22463331214953267,
+        "Frank": 0.11508587168099683,
+        "Ian": 0.1067058695187753
+      },
+      "mean_loss_delta": 0.14880835111643492,
+      "lower_mean_loss": false,
+      "people_improved": 0,
+      "passed": false
+    },
+    "tilt_deg": {
+      "nominal": 5,
+      "strengths": [
+        4,
+        5,
+        6
+      ],
+      "unit": "degrees",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "644544f0d54519246922aa00",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": -0.04054368930911256,
+          "f1_delta": {
+            "micro_f1": 0.05360824742268033,
+            "macro_f1": 0.05441470870142229,
+            "weighted_f1": 0.055705375631916465
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "cfce32b3609c192d49e2de22",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.03363953740406439,
+          "f1_delta": {
+            "micro_f1": 0.0,
+            "macro_f1": -0.0002199639995862368,
+            "weighted_f1": -0.0007059408585293747
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "9a36eeb80717265b46f30061",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": 0.06789649259440877,
+          "f1_delta": {
+            "micro_f1": -0.0020618556701030855,
+            "macro_f1": -0.0014417625662099809,
+            "weighted_f1": -0.000984549644006183
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "e1024bbbc61713ed14be02d5",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.08364762974576045,
+          "f1_delta": {
+            "micro_f1": -0.00694444444444442,
+            "macro_f1": -0.02182801802574641,
+            "weighted_f1": -0.011829766168648614
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "71227c04c769c06fb8bc84b5",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": -0.029590282065124263,
+          "f1_delta": {
+            "micro_f1": -0.01157407407407407,
+            "macro_f1": -0.013122295879511303,
+            "weighted_f1": -0.011170068759861818
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "33045c5def58e093018bdc19",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": 0.009063682578700438,
+          "f1_delta": {
+            "micro_f1": 0.00925925925925919,
+            "macro_f1": -0.004907432992539373,
+            "weighted_f1": 0.006921443410805139
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "afb33a86dc87351137962951",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.011017051338722661,
+          "f1_delta": {
+            "micro_f1": 0.019230769230769273,
+            "macro_f1": 0.05265561170496591,
+            "weighted_f1": 0.01350664777803745
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "5ae875f4ac56fde893f2cf4f",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": -0.013402185283424517,
+          "f1_delta": {
+            "micro_f1": -0.009615384615384581,
+            "macro_f1": 0.017685629369839195,
+            "weighted_f1": -0.0037769886687625265
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "bc817c0b042ce7d745d1df07",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.05216986636358559,
+          "f1_delta": {
+            "micro_f1": -0.012019230769230727,
+            "macro_f1": -0.16064330628258183,
+            "weighted_f1": -0.01721639085373161
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.002095578039589393,
+        "Frank": 0.021040343419778878,
+        "Ian": 0.016594910806294577
+      },
+      "mean_loss_delta": 0.01184655872882802,
+      "lower_mean_loss": false,
+      "people_improved": 1,
+      "passed": false
+    },
+    "yaw_deg": {
+      "nominal": 180,
+      "strengths": [
+        160,
+        170,
+        180
+      ],
+      "unit": "degrees",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "39a3c7531a0d4638d89f9477",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": -0.0468252157783457,
+          "f1_delta": {
+            "micro_f1": 0.09278350515463918,
+            "macro_f1": 0.09345044862122609,
+            "weighted_f1": 0.09526574187062076
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "7747a9796fee9e2b099037ce",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.01067623364845971,
+          "f1_delta": {
+            "micro_f1": 0.06391752577319587,
+            "macro_f1": 0.06390520957140444,
+            "weighted_f1": 0.06438197560932968
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "a59627b231e92697c4dbdcfd",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.12340642284530023,
+          "f1_delta": {
+            "micro_f1": 0.09896907216494844,
+            "macro_f1": 0.10031521373024788,
+            "weighted_f1": 0.10297838322154507
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "0c26cca92388c47936221b89",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.058470381275201544,
+          "f1_delta": {
+            "micro_f1": -0.02083333333333337,
+            "macro_f1": -0.043982417921002215,
+            "weighted_f1": -0.027809945179154583
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "82089a5a24ebe7274bea503e",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.02513072163851726,
+          "f1_delta": {
+            "micro_f1": -0.03240740740740744,
+            "macro_f1": -0.03136678687601846,
+            "weighted_f1": -0.029494947098431146
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "2e6774af3589d790731284c1",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.1094810574051513,
+          "f1_delta": {
+            "micro_f1": 0.13194444444444442,
+            "macro_f1": 0.12305246521939128,
+            "weighted_f1": 0.12237122893784369
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "663e939fcca4afc5e0ab22f7",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": -0.013932351047197672,
+          "f1_delta": {
+            "micro_f1": -0.004807692307692291,
+            "macro_f1": -0.0017259019744519932,
+            "weighted_f1": -0.002665746555555848
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "d564e88d35cf6c6cd041f9eb",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.11021781269336425,
+          "f1_delta": {
+            "micro_f1": -0.07692307692307698,
+            "macro_f1": -0.1381703331244032,
+            "weighted_f1": -0.04980781690812375
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "1cb9d56ea2c7045a00731bc5",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.06626649924847902,
+          "f1_delta": {
+            "micro_f1": -0.08173076923076916,
+            "macro_f1": -0.21559696178495136,
+            "weighted_f1": -0.05714519162299858
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.06030262409070188,
+        "Frank": -0.008626651497144163,
+        "Ian": 0.054183986964881865
+      },
+      "mean_loss_delta": -0.004915096207654727,
+      "lower_mean_loss": true,
+      "people_improved": 2,
+      "passed": true
+    },
+    "mirror": {
+      "nominal": true,
+      "unit": "toggle",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "d795ae07a31cc1600342961f",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.09225654600689187,
+          "f1_delta": {
+            "micro_f1": -0.1051546391752578,
+            "macro_f1": -0.11371563196810108,
+            "weighted_f1": -0.11824130357292362
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "80cfcbcd8361608a9546b002",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.037549364271945274,
+          "f1_delta": {
+            "micro_f1": -0.008247422680412342,
+            "macro_f1": -0.008539571340092533,
+            "weighted_f1": -0.009143985624747608
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "6cc227a23bac3bed6470e692",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.026473331767718822,
+          "f1_delta": {
+            "micro_f1": 0.0020618556701030855,
+            "macro_f1": 0.0016598019322208168,
+            "weighted_f1": 0.0014170291831351323
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "38633b516ad963d3fd99bc1c",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.1166571530589583,
+          "f1_delta": {
+            "micro_f1": 0.03703703703703698,
+            "macro_f1": 0.021020557957650454,
+            "weighted_f1": 0.027443734667084385
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "49074fa64916545cf84e9f17",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": -0.012601132604726673,
+          "f1_delta": {
+            "micro_f1": -0.0092592592592593,
+            "macro_f1": -0.006552453757422749,
+            "weighted_f1": -0.007590810385841418
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "0455ac0bdd99165ea3486b7d",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.005440844201348827,
+          "f1_delta": {
+            "micro_f1": 0.01388888888888884,
+            "macro_f1": 0.008930958747135231,
+            "weighted_f1": 0.012904374186543333
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "04d089cd732ed8204a17a8c1",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.037336837199977435,
+          "f1_delta": {
+            "micro_f1": 0.02163461538461542,
+            "macro_f1": 0.060500388099939295,
+            "weighted_f1": 0.015272221224184146
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "468291bad06a7a0a17972dfd",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.04521905594192402,
+          "f1_delta": {
+            "micro_f1": -0.07932692307692313,
+            "macro_f1": -0.1158265435512007,
+            "weighted_f1": -0.04995912937060776
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "074c5492083cf2ee2b0d88dc",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": -0.006389844410280898,
+          "f1_delta": {
+            "micro_f1": -0.0625,
+            "macro_f1": -0.1662714704650189,
+            "weighted_f1": -0.04368341336083281
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": 0.009411283322409258,
+        "Frank": 0.0328717254176276,
+        "Ian": 0.025388682910540184
+      },
+      "mean_loss_delta": 0.022557230550192348,
+      "lower_mean_loss": false,
+      "people_improved": 0,
+      "passed": false
+    },
+    "ghost_points": {
+      "nominal": 2,
+      "strengths": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "unit": "mean points per window",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "3b40545a574fa60645b4b6cc",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.020788480327171843,
+          "f1_delta": {
+            "micro_f1": 0.01855670103092777,
+            "macro_f1": 0.01892835170532725,
+            "weighted_f1": 0.019344179788565397
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "b1db8a2ac6ff1e3e9c9446d9",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.003862702214100233,
+          "f1_delta": {
+            "micro_f1": 0.01855670103092788,
+            "macro_f1": 0.018528759396192696,
+            "weighted_f1": 0.018445061672671126
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "adf2e5bbeff596024646a4a8",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.04640283235119086,
+          "f1_delta": {
+            "micro_f1": 0.010309278350515427,
+            "macro_f1": 0.010303561194747513,
+            "weighted_f1": 0.010346824746554462
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "2624b58da96dd030e02ddfe1",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.03979137672748673,
+          "f1_delta": {
+            "micro_f1": 0.00925925925925919,
+            "macro_f1": 0.006336912515402249,
+            "weighted_f1": 0.007517050709270445
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "584b65f9ea9b63097ed74e1e",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.017460843180966856,
+          "f1_delta": {
+            "micro_f1": -0.03240740740740744,
+            "macro_f1": -0.034102469724198614,
+            "weighted_f1": -0.030377992873756865
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "b1962a4d8c642bedc75d5473",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.02386726573226794,
+          "f1_delta": {
+            "micro_f1": 0.10648148148148151,
+            "macro_f1": 0.08709344977763223,
+            "weighted_f1": 0.0953248832487249
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "81c7d109289f8b8b61cb6b82",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.008495121192025362,
+          "f1_delta": {
+            "micro_f1": 0.03605769230769229,
+            "macro_f1": 0.09860316085461085,
+            "weighted_f1": 0.025214059449250148
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "472bffac8ff682fb4759275f",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.054994307478545806,
+          "f1_delta": {
+            "micro_f1": -0.07932692307692313,
+            "macro_f1": -0.12383950256234477,
+            "weighted_f1": -0.050380718267695745
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "a9c7b6f72f47d1290d4c4856",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.10569026929097483,
+          "f1_delta": {
+            "micro_f1": -0.125,
+            "macro_f1": -0.2512316715542522,
+            "weighted_f1": -0.08366822693435616
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.00982568474603975,
+        "Frank": 0.011128318058728548,
+        "Ian": 0.056393232653848664
+      },
+      "mean_loss_delta": 0.019231955322179153,
+      "lower_mean_loss": false,
+      "people_improved": 1,
+      "passed": false
+    },
+    "snr_jitter_db": {
+      "nominal": 2,
+      "strengths": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "unit": "dB",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "058e2aa70fcc47eed4dd956c",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": -0.0030949142144211517,
+          "f1_delta": {
+            "micro_f1": 0.035051546391752564,
+            "macro_f1": 0.03579425352582766,
+            "weighted_f1": 0.036815317812787685
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "988b81b0e5ae5cdb42380fae",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.06203591632150568,
+          "f1_delta": {
+            "micro_f1": 0.020618556701030966,
+            "macro_f1": 0.02054876335688527,
+            "weighted_f1": 0.020361780608454283
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "d7e41752e3b10a66e254224b",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.10172640964207147,
+          "f1_delta": {
+            "micro_f1": 0.08659793814432981,
+            "macro_f1": 0.08815566787304574,
+            "weighted_f1": 0.09036071264514411
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "d1fabf4002263338b6445d1e",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.059996896505561614,
+          "f1_delta": {
+            "micro_f1": -0.08101851851851849,
+            "macro_f1": -0.08266185081733701,
+            "weighted_f1": -0.0756092846822034
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "15306b886ba0068560576ff5",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.031385014897444385,
+          "f1_delta": {
+            "micro_f1": -0.03240740740740744,
+            "macro_f1": -0.034102469724198614,
+            "weighted_f1": -0.030377992873756865
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "abc004e80f0f61e0410616c2",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": -0.003452609560703479,
+          "f1_delta": {
+            "micro_f1": 0.01620370370370372,
+            "macro_f1": 0.012551865593189104,
+            "weighted_f1": 0.015226686702081826
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "a9299f6f193ba8410cd8745e",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.059261423928656326,
+          "f1_delta": {
+            "micro_f1": 0.038461538461538436,
+            "macro_f1": 0.10032676200546753,
+            "weighted_f1": 0.026537212264786114
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "5645f5bd937f23b0cd57a9b7",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": -0.09952839922600297,
+          "f1_delta": {
+            "micro_f1": 0.019230769230769162,
+            "macro_f1": 0.11930453486287862,
+            "weighted_f1": 0.01791746521984916
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "8cc4fda2fe152b9b27368d53",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.17638882650467771,
+          "f1_delta": {
+            "micro_f1": -0.014423076923076872,
+            "macro_f1": -0.14791563275434239,
+            "weighted_f1": -0.017505249093338504
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.05561908005933277,
+        "Frank": 0.029309767280767507,
+        "Ian": 0.04537395040244369
+      },
+      "mean_loss_delta": 0.006354879207959477,
+      "lower_mean_loss": false,
+      "people_improved": 1,
+      "passed": false
+    },
+    "doppler_reverse": {
+      "nominal": true,
+      "unit": "toggle",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "74f12c99c77d1415f93fc3d3",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.06763730555332331,
+          "f1_delta": {
+            "micro_f1": -0.06391752577319587,
+            "macro_f1": -0.06745582662015825,
+            "weighted_f1": -0.06978638802595061
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "e4d05eab50388edc2d1e95fd",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": 0.02133657888569518,
+          "f1_delta": {
+            "micro_f1": 0.008247422680412453,
+            "macro_f1": 0.008248685100068487,
+            "weighted_f1": 0.008722618479290012
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "7e3b8644c7faec08a7372020",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.009321869369470603,
+          "f1_delta": {
+            "micro_f1": 0.05154639175257725,
+            "macro_f1": 0.0530768538583255,
+            "weighted_f1": 0.054873939654311976
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "0b0778e63a5133fa4e2ee1b0",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.0459687839073985,
+          "f1_delta": {
+            "micro_f1": 0.00694444444444442,
+            "macro_f1": -0.008281573498964856,
+            "weighted_f1": 0.0006326201978377188
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "67b48cf49895f8e4ecf3c477",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.049882890851289274,
+          "f1_delta": {
+            "micro_f1": -0.02777777777777779,
+            "macro_f1": -0.03359770664118489,
+            "weighted_f1": -0.02756074038682721
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "2da7bd2963491bf2090a3bc3",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": 0.0019021866648503694,
+          "f1_delta": {
+            "micro_f1": 0.01388888888888884,
+            "macro_f1": 0.009701192438237194,
+            "weighted_f1": 0.012986675368353406
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "ad7579af46a2207d9a34a84d",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.08768532273765134,
+          "f1_delta": {
+            "micro_f1": -0.019230769230769273,
+            "macro_f1": -0.03078942063419443,
+            "weighted_f1": -0.012233484355736124
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "8f005e22783dd451128d69d6",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.01255885359369971,
+          "f1_delta": {
+            "micro_f1": -0.02644230769230771,
+            "macro_f1": -0.025199431594547295,
+            "weighted_f1": -0.015442860223828458
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "e86f5a1ebb651ae163de5e3d",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.017003549110410715,
+          "f1_delta": {
+            "micro_f1": -0.04567307692307687,
+            "macro_f1": -0.14204689127328207,
+            "weighted_f1": -0.03312523405579337
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": 0.026550671689849297,
+        "Frank": 0.032584620474512715,
+        "Ian": 0.03908257514725392
+      },
+      "mean_loss_delta": 0.03273928910387198,
+      "lower_mean_loss": false,
+      "people_improved": 0,
+      "passed": false
+    },
+    "localization_range_std_m": {
+      "nominal": 0.06,
+      "strengths": [
+        0.05,
+        0.06,
+        0.07
+      ],
+      "unit": "m",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "3f57d7362e567fca4d84d6f1",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": 0.07833818758799377,
+          "f1_delta": {
+            "micro_f1": -0.0762886597938145,
+            "macro_f1": -0.07945534849642566,
+            "weighted_f1": -0.08170280167756205
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "c33c115b853ce9c30fb226f9",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": 0.1471905160238987,
+          "f1_delta": {
+            "micro_f1": -0.134020618556701,
+            "macro_f1": -0.1400904403119827,
+            "weighted_f1": -0.14467111893986329
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "4e082f459a311d807089e1f8",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": 0.019569819690278933,
+          "f1_delta": {
+            "micro_f1": -0.026804123711340222,
+            "macro_f1": -0.02707697523521857,
+            "weighted_f1": -0.027379031720237257
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "ab2f4d9893aa2d284473ca6c",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.026239814798027228,
+          "f1_delta": {
+            "micro_f1": -0.02546296296296302,
+            "macro_f1": -0.03177544873392657,
+            "weighted_f1": -0.025562432731991214
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "71dd56c096b53fd2fa16040c",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.036708796803363475,
+          "f1_delta": {
+            "micro_f1": -0.05787037037037035,
+            "macro_f1": -0.05707755857265784,
+            "weighted_f1": -0.053148940619741514
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "1f37052d92fd1ba166ec7851",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": 0.035424037624653126,
+          "f1_delta": {
+            "micro_f1": 0.00925925925925919,
+            "macro_f1": -0.009032063826584391,
+            "weighted_f1": 0.00589662747196984
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "76015bdb94ebf5492a7509d8",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": 0.05430264658875908,
+          "f1_delta": {
+            "micro_f1": -0.004807692307692291,
+            "macro_f1": -0.03164842253736666,
+            "weighted_f1": -0.004576547111676543
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "3ed8fc5de879c07615011c82",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": 0.022796531085468863,
+          "f1_delta": {
+            "micro_f1": 0.016826923076923017,
+            "macro_f1": 0.0369395494447774,
+            "weighted_f1": 0.010962941321578046
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "89ce6d62db0fcff9b9b1e5ae",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.026806365032466556,
+          "f1_delta": {
+            "micro_f1": -0.0576923076923076,
+            "macro_f1": -0.15739205526770295,
+            "weighted_f1": -0.04053308090872865
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": 0.08169950776739048,
+        "Frank": 0.03279088307534794,
+        "Ian": 0.0346351809022315
+      },
+      "mean_loss_delta": 0.04970852391498997,
+      "lower_mean_loss": false,
+      "people_improved": 0,
+      "passed": false
+    },
+    "localization_angle_std_deg": {
+      "nominal": 3,
+      "strengths": [
+        2.5,
+        3,
+        3.5
+      ],
+      "unit": "degrees",
+      "pairs": [
+        {
+          "person": "Bob",
+          "seed": 0,
+          "fit_id": "563d0ad5e56c66b3253c5ab1",
+          "baseline_id": "fcd389ca625b755ea3a150eb",
+          "loss_delta": -0.015916441461938657,
+          "f1_delta": {
+            "micro_f1": 0.006185567010309256,
+            "macro_f1": 0.006159148517436597,
+            "weighted_f1": 0.0061587750839084965
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 1,
+          "fit_id": "cdd3582b1e824fc729a9840c",
+          "baseline_id": "4f391d16ffc07b7ab6aaca92",
+          "loss_delta": -0.0007528935497907452,
+          "f1_delta": {
+            "micro_f1": -0.012371134020618513,
+            "macro_f1": -0.012739040847636551,
+            "weighted_f1": -0.013448967384416477
+          }
+        },
+        {
+          "person": "Bob",
+          "seed": 2,
+          "fit_id": "3e052899510618aff040d5ca",
+          "baseline_id": "eccebb6765f2f305b0635b9a",
+          "loss_delta": -0.04558600343353142,
+          "f1_delta": {
+            "micro_f1": 0.03711340206185565,
+            "macro_f1": 0.038416324330697305,
+            "weighted_f1": 0.039714377269222
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 0,
+          "fit_id": "c91ca0ed8d9db4aa38f96162",
+          "baseline_id": "51e5866bed7039de317d7f67",
+          "loss_delta": 0.027805076909533988,
+          "f1_delta": {
+            "micro_f1": -0.02083333333333337,
+            "macro_f1": -0.019866291093807997,
+            "weighted_f1": -0.01896140441213412
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 1,
+          "fit_id": "78c44f929f850e60558650fe",
+          "baseline_id": "c19d72761205af271591dc94",
+          "loss_delta": 0.06740826158061297,
+          "f1_delta": {
+            "micro_f1": -0.00694444444444442,
+            "macro_f1": -0.025724652765260703,
+            "weighted_f1": -0.013834062197650043
+          }
+        },
+        {
+          "person": "Frank",
+          "seed": 2,
+          "fit_id": "28b74feba5657f27973a21e5",
+          "baseline_id": "0e0da95a44718882dbf13f8e",
+          "loss_delta": 0.00017465598977806085,
+          "f1_delta": {
+            "micro_f1": 0.12731481481481477,
+            "macro_f1": 0.09719126020657065,
+            "weighted_f1": 0.10991142144005972
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 0,
+          "fit_id": "fdc86659ceff12449f537843",
+          "baseline_id": "a9dcb73db807424139e35582",
+          "loss_delta": -0.05034453736635133,
+          "f1_delta": {
+            "micro_f1": 0.050480769230769273,
+            "macro_f1": 0.19610316085461088,
+            "weighted_f1": 0.03920444406463475
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 1,
+          "fit_id": "87395ed1c94c9c0f47cbf15d",
+          "baseline_id": "ff070fe9fd8dc676615b5be6",
+          "loss_delta": -0.06748835142645004,
+          "f1_delta": {
+            "micro_f1": -0.009615384615384581,
+            "macro_f1": 0.009466432465403907,
+            "weighted_f1": -0.004312354326509893
+          }
+        },
+        {
+          "person": "Ian",
+          "seed": 2,
+          "fit_id": "9cfbb7c4d2f8f0e119706365",
+          "baseline_id": "bc2d1a5623b78fb7630f553a",
+          "loss_delta": 0.027313723448739807,
+          "f1_delta": {
+            "micro_f1": -0.07211538461538458,
+            "macro_f1": -0.2011269375785505,
+            "weighted_f1": -0.05101720859785375
+          }
+        }
+      ],
+      "per_person_loss_delta": {
+        "Bob": -0.020751779481753607,
+        "Frank": 0.031795998159975004,
+        "Ian": -0.03017305511468719
+      },
+      "mean_loss_delta": -0.006376278812155265,
+      "lower_mean_loss": true,
+      "people_improved": 2,
+      "passed": true
+    }
+  },
+  "excluded": {},
+  "overlap": {},
+  "strength_checks": {
+    "point_drop": [
+      {
+        "value": 0.1,
+        "unit": "probability",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "3adb525169d50bc38b02596c",
+            "baseline_id": "ed52936508aea526ce7dc1da",
+            "loss_delta": 0.007777714961399507,
+            "f1_delta": {
+              "micro_f1": 0.012371134020618624,
+              "macro_f1": 0.01244140755091816,
+              "weighted_f1": 0.013256897744028495
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "ccad9a9712b1d2bc031a4749",
+            "baseline_id": "ab4f411def7a4ae60029be5d",
+            "loss_delta": 0.1348919355329714,
+            "f1_delta": {
+              "micro_f1": -0.18556701030927836,
+              "macro_f1": -0.19129860412688693,
+              "weighted_f1": -0.19594369724828964
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "57f85c89e87cb72ec760d7c0",
+            "baseline_id": "e867b04b77ca812063fdaead",
+            "loss_delta": -0.02568154198636674,
+            "f1_delta": {
+              "micro_f1": 0.010309278350515427,
+              "macro_f1": 0.010331235074815037,
+              "weighted_f1": 0.010234556754239121
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "663839919d24beedc7970184",
+            "baseline_id": "468f68c5c3b75c89b75bcc9d",
+            "loss_delta": -0.021532196998542474,
+            "f1_delta": {
+              "micro_f1": -0.125,
+              "macro_f1": -0.09074501547252567,
+              "weighted_f1": -0.10083527589816288
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "4f86839aa52d948b2438e703",
+            "baseline_id": "a6bdb53f187584e79658e15c",
+            "loss_delta": -0.06730214584488009,
+            "f1_delta": {
+              "micro_f1": -0.01851851851851849,
+              "macro_f1": 0.017677887957403993,
+              "weighted_f1": -0.0027340359581702334
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "0bd4da339d41af5f80a5c395",
+            "baseline_id": "ad00d1423ac44f413ec7ae6a",
+            "loss_delta": -0.020482516672031992,
+            "f1_delta": {
+              "micro_f1": 0.05324074074074081,
+              "macro_f1": 0.03809632287010323,
+              "weighted_f1": 0.045294357809635644
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "ceb5c11954b668b8be7d1c46",
+            "baseline_id": "c6448fa442daf1e66206fd99",
+            "loss_delta": -0.013658029713510766,
+            "f1_delta": {
+              "micro_f1": 0.08173076923076927,
+              "macro_f1": 0.14906547414287352,
+              "weighted_f1": 0.05325534959822875
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "e32887c5c2443aa26938158e",
+            "baseline_id": "ce338724be25212af5f4f3ab",
+            "loss_delta": 0.11229341230159293,
+            "f1_delta": {
+              "micro_f1": -0.06730769230769229,
+              "macro_f1": -0.190301452020202,
+              "weighted_f1": -0.04791890509663932
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "c880adf70dfe5161e5eb36d3",
+            "baseline_id": "d32f694f50a3072b9bbc99c0",
+            "loss_delta": -0.07641590580758123,
+            "f1_delta": {
+              "micro_f1": 0.007211538461538547,
+              "macro_f1": 0.03399711031786512,
+              "weighted_f1": 0.005982344826684471
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": 0.038996036169334725,
+          "Frank": -0.03643895317181819,
+          "Ian": 0.007406492260166976
+        },
+        "mean_loss_delta": 0.003321191752561171,
+        "lower_mean_loss": false,
+        "people_improved": 1,
+        "passed": false
+      },
+      {
+        "value": 0.2,
+        "unit": "probability",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "d702f0a2fe940df01b35d4b0",
+            "baseline_id": "ed52936508aea526ce7dc1da",
+            "loss_delta": 0.03763715128206235,
+            "f1_delta": {
+              "micro_f1": 0.008247422680412453,
+              "macro_f1": 0.008338734580747631,
+              "weighted_f1": 0.009103048866475283
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "3a5e0bd3701b1db698c7f91c",
+            "baseline_id": "ab4f411def7a4ae60029be5d",
+            "loss_delta": -0.009293885602052854,
+            "f1_delta": {
+              "micro_f1": -0.010309278350515427,
+              "macro_f1": -0.010311084073212018,
+              "weighted_f1": -0.01034453401028157
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "ea2d7c28983a4fecde208ac9",
+            "baseline_id": "e867b04b77ca812063fdaead",
+            "loss_delta": -0.03387719521808524,
+            "f1_delta": {
+              "micro_f1": 0.008247422680412342,
+              "macro_f1": 0.007942928153873208,
+              "weighted_f1": 0.008406632815280868
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "44701738299a4e3b38d1693e",
+            "baseline_id": "468f68c5c3b75c89b75bcc9d",
+            "loss_delta": -0.0029059942373258485,
+            "f1_delta": {
+              "micro_f1": -0.0717592592592593,
+              "macro_f1": -0.07565964335651354,
+              "weighted_f1": -0.06590444878332136
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "17b7b6a98d362f87e37ced57",
+            "baseline_id": "a6bdb53f187584e79658e15c",
+            "loss_delta": 0.00998906124513732,
+            "f1_delta": {
+              "micro_f1": 0.0023148148148147696,
+              "macro_f1": 0.0093837560791864,
+              "weighted_f1": 0.005276772704023824
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "c79aaf8e936190f548e15b5e",
+            "baseline_id": "ad00d1423ac44f413ec7ae6a",
+            "loss_delta": -0.04697881123943931,
+            "f1_delta": {
+              "micro_f1": 0.06018518518518523,
+              "macro_f1": 0.05511904815706037,
+              "weighted_f1": 0.05512281531644492
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "75cb96d9c38e83824cec8a21",
+            "baseline_id": "c6448fa442daf1e66206fd99",
+            "loss_delta": 0.014684083341892668,
+            "f1_delta": {
+              "micro_f1": 0.06971153846153855,
+              "macro_f1": 0.09263330574154804,
+              "weighted_f1": 0.04329731636707801
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "f0d58cbbc47a00c8ff5a8586",
+            "baseline_id": "ce338724be25212af5f4f3ab",
+            "loss_delta": 0.06046189792828968,
+            "f1_delta": {
+              "micro_f1": -0.05288461538461531,
+              "macro_f1": -0.14753060559512177,
+              "weighted_f1": -0.037484950085756585
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "08547934788d155180b30d43",
+            "baseline_id": "d32f694f50a3072b9bbc99c0",
+            "loss_delta": -0.06864648280230548,
+            "f1_delta": {
+              "micro_f1": 0.009615384615384692,
+              "macro_f1": 0.05166521817996539,
+              "weighted_f1": 0.008411988087053457
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": -0.0018446431793585811,
+          "Frank": -0.013298581410542612,
+          "Ian": 0.0021664994892922895
+        },
+        "mean_loss_delta": -0.004325575033536301,
+        "lower_mean_loss": true,
+        "people_improved": 2,
+        "passed": true
+      },
+      {
+        "value": 0.4,
+        "unit": "probability",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "ce93ebb8a0633be141cc07f4",
+            "baseline_id": "ed52936508aea526ce7dc1da",
+            "loss_delta": 0.05611489922745416,
+            "f1_delta": {
+              "micro_f1": 0.01443298969072171,
+              "macro_f1": 0.01425231602149446,
+              "weighted_f1": 0.015444734284585149
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "bbbe4dcd4055d9d3cf2eb440",
+            "baseline_id": "ab4f411def7a4ae60029be5d",
+            "loss_delta": 0.01502425881262437,
+            "f1_delta": {
+              "micro_f1": 0.014432989690721598,
+              "macro_f1": 0.014199715463474538,
+              "weighted_f1": 0.014791806959206233
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "5182f6b3f965a548b683b4c4",
+            "baseline_id": "e867b04b77ca812063fdaead",
+            "loss_delta": 0.03161649972695357,
+            "f1_delta": {
+              "micro_f1": 0.024742268041237137,
+              "macro_f1": 0.024568187411950104,
+              "weighted_f1": 0.024843254276596727
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "61924e5fec1cbdb1303e1d31",
+            "baseline_id": "468f68c5c3b75c89b75bcc9d",
+            "loss_delta": 0.03991159814652234,
+            "f1_delta": {
+              "micro_f1": 0.0,
+              "macro_f1": -0.026659952777351448,
+              "weighted_f1": -0.01315157338570705
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "0f96e85bf73cf55d97c1a237",
+            "baseline_id": "a6bdb53f187584e79658e15c",
+            "loss_delta": -0.046250116550570985,
+            "f1_delta": {
+              "micro_f1": 0.0023148148148147696,
+              "macro_f1": 0.024591259448387137,
+              "weighted_f1": 0.011700326843162467
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "b602275fea017c8fa9acb867",
+            "baseline_id": "ad00d1423ac44f413ec7ae6a",
+            "loss_delta": -0.02293654263587719,
+            "f1_delta": {
+              "micro_f1": 0.03009259259259267,
+              "macro_f1": 0.021361176276380567,
+              "weighted_f1": 0.026158483674589617
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "be19294ca78fef2c02148461",
+            "baseline_id": "c6448fa442daf1e66206fd99",
+            "loss_delta": -0.01822334489144098,
+            "f1_delta": {
+              "micro_f1": 0.004807692307692402,
+              "macro_f1": 0.006733815371504526,
+              "weighted_f1": 0.0030828233031051644
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "15db84e59b79550d389eef30",
+            "baseline_id": "ce338724be25212af5f4f3ab",
+            "loss_delta": -0.0496309903822309,
+            "f1_delta": {
+              "micro_f1": 0.016826923076923128,
+              "macro_f1": 0.08398123917523159,
+              "weighted_f1": 0.014288131993857811
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "0fd8e37ced53fcc4e917c81c",
+            "baseline_id": "d32f694f50a3072b9bbc99c0",
+            "loss_delta": -0.07048341927285176,
+            "f1_delta": {
+              "micro_f1": -0.019230769230769162,
+              "macro_f1": -0.07719941657751828,
+              "weighted_f1": -0.015082433787331762
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": 0.03425188592234404,
+          "Frank": -0.009758353679975277,
+          "Ian": -0.04611258484884121
+        },
+        "mean_loss_delta": -0.00720635086882415,
+        "lower_mean_loss": true,
+        "people_improved": 2,
+        "passed": true
+      }
+    ],
+    "localization_angle_std_deg": [
+      {
+        "value": 2.5,
+        "unit": "degrees",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "9637c3fa8cc22e3b2bc7dfc0",
+            "baseline_id": "ce93ebb8a0633be141cc07f4",
+            "loss_delta": -0.07243538968428265,
+            "f1_delta": {
+              "micro_f1": 0.008247422680412342,
+              "macro_f1": 0.008267667878405605,
+              "weighted_f1": 0.008222959732837265
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "451c22686905ce1fa1af0e07",
+            "baseline_id": "bbbe4dcd4055d9d3cf2eb440",
+            "loss_delta": -0.07698102374248111,
+            "f1_delta": {
+              "micro_f1": -0.010309278350515427,
+              "macro_f1": -0.010080194192642833,
+              "weighted_f1": -0.010727107961469362
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "20fa1aca1a007bf634be5649",
+            "baseline_id": "5182f6b3f965a548b683b4c4",
+            "loss_delta": 0.002984001358034949,
+            "f1_delta": {
+              "micro_f1": -0.016494845360824795,
+              "macro_f1": -0.01644863888147663,
+              "weighted_f1": -0.016473171635191464
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "cb4d726d51ad4e5b8c703639",
+            "baseline_id": "61924e5fec1cbdb1303e1d31",
+            "loss_delta": 0.04221230086179528,
+            "f1_delta": {
+              "micro_f1": -0.02314814814814814,
+              "macro_f1": -0.05474696130654433,
+              "weighted_f1": -0.03637214596914229
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "eb124171de6ac5c2353aedf0",
+            "baseline_id": "0f96e85bf73cf55d97c1a237",
+            "loss_delta": 0.1549849318095029,
+            "f1_delta": {
+              "micro_f1": -0.01851851851851849,
+              "macro_f1": -0.10513629842180772,
+              "weighted_f1": -0.05789137877373185
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "c6071b0255081f77d7d53d70",
+            "baseline_id": "b602275fea017c8fa9acb867",
+            "loss_delta": 0.048393748361699684,
+            "f1_delta": {
+              "micro_f1": 0.01620370370370372,
+              "macro_f1": -0.0059491975295205,
+              "weighted_f1": 0.006428524487297027
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "50f85ef8f8431893844ee26a",
+            "baseline_id": "be19294ca78fef2c02148461",
+            "loss_delta": -0.0522347652458883,
+            "f1_delta": {
+              "micro_f1": 0.06490384615384615,
+              "macro_f1": 0.10825807955154787,
+              "weighted_f1": 0.041726554746713274
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "858ac0ecfcc198ac0b838d12",
+            "baseline_id": "15db84e59b79550d389eef30",
+            "loss_delta": 0.07332357828064173,
+            "f1_delta": {
+              "micro_f1": -0.009615384615384692,
+              "macro_f1": -0.05166521817996539,
+              "weighted_f1": -0.008411988087053457
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "93b4d16456d7f30cd31a1293",
+            "baseline_id": "0fd8e37ced53fcc4e917c81c",
+            "loss_delta": 0.07534160827198472,
+            "f1_delta": {
+              "micro_f1": -0.024038461538461564,
+              "macro_f1": -0.06716371646485997,
+              "weighted_f1": -0.017013033213795548
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": -0.048810804022909604,
+          "Frank": 0.08186366034433262,
+          "Ian": 0.03214347376891272
+        },
+        "mean_loss_delta": 0.021732110030111912,
+        "lower_mean_loss": false,
+        "people_improved": 1,
+        "passed": false
+      },
+      {
+        "value": 3.5,
+        "unit": "degrees",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "148b97cb4e69985e3db17aef",
+            "baseline_id": "ce93ebb8a0633be141cc07f4",
+            "loss_delta": -0.06089034383992792,
+            "f1_delta": {
+              "micro_f1": 0.0020618556701030855,
+              "macro_f1": 0.002375826223858679,
+              "weighted_f1": 0.0017580861564293615
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "6af3f59281f1164d161cec8b",
+            "baseline_id": "bbbe4dcd4055d9d3cf2eb440",
+            "loss_delta": -0.08646731709958982,
+            "f1_delta": {
+              "micro_f1": -0.016494845360824684,
+              "macro_f1": -0.016280910782240476,
+              "weighted_f1": -0.017019832983842353
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "10b86b1ce2efe35fa2d1e5ce",
+            "baseline_id": "5182f6b3f965a548b683b4c4",
+            "loss_delta": -0.013949351370638574,
+            "f1_delta": {
+              "micro_f1": -0.016494845360824795,
+              "macro_f1": -0.016414580024191605,
+              "weighted_f1": -0.01649226952942162
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "41edff67872ebf1180babf09",
+            "baseline_id": "61924e5fec1cbdb1303e1d31",
+            "loss_delta": 0.009122236165144848,
+            "f1_delta": {
+              "micro_f1": -0.03240740740740744,
+              "macro_f1": -0.04952992432928238,
+              "weighted_f1": -0.036991388315625984
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "575959c55e58e7012c9167ae",
+            "baseline_id": "0f96e85bf73cf55d97c1a237",
+            "loss_delta": 0.10776293895946132,
+            "f1_delta": {
+              "micro_f1": -0.01388888888888884,
+              "macro_f1": -0.05287750588255402,
+              "weighted_f1": -0.02986850128097618
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "e88ce2c044785a2b3ecae41e",
+            "baseline_id": "b602275fea017c8fa9acb867",
+            "loss_delta": 0.023517538695221163,
+            "f1_delta": {
+              "micro_f1": 0.02546296296296291,
+              "macro_f1": 0.011319188258418267,
+              "weighted_f1": 0.01818915982994629
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "67ab4c921d93c6a96d140224",
+            "baseline_id": "be19294ca78fef2c02148461",
+            "loss_delta": 0.0016541179744267998,
+            "f1_delta": {
+              "micro_f1": 0.043269230769230727,
+              "macro_f1": 0.07742560953669952,
+              "weighted_f1": 0.028356036175974042
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "8310368758a60d4ced34f69a",
+            "baseline_id": "15db84e59b79550d389eef30",
+            "loss_delta": 0.03569848935438463,
+            "f1_delta": {
+              "micro_f1": -0.0024038461538461453,
+              "macro_f1": -0.013997902938025386,
+              "weighted_f1": -0.002176592647411324
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "ab45929744211f3d8ad11e90",
+            "baseline_id": "0fd8e37ced53fcc4e917c81c",
+            "loss_delta": 0.021481848998412906,
+            "f1_delta": {
+              "micro_f1": -0.019230769230769273,
+              "macro_f1": -0.055547121226301455,
+              "weighted_f1": -0.01371640367282767
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": -0.05376900410338544,
+          "Frank": 0.04680090460660911,
+          "Ian": 0.01961148544240811
+        },
+        "mean_loss_delta": 0.004214461981877259,
+        "lower_mean_loss": false,
+        "people_improved": 1,
+        "passed": false
+      }
+    ],
+    "yaw_deg": [
+      {
+        "value": 160,
+        "unit": "degrees",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "c6d79d67352d70378d739fc9",
+            "baseline_id": "ce93ebb8a0633be141cc07f4",
+            "loss_delta": -0.028259055811276024,
+            "f1_delta": {
+              "micro_f1": 0.016494845360824684,
+              "macro_f1": 0.01671913675441017,
+              "weighted_f1": 0.01637300025919608
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "c2458807bf584407f4648f47",
+            "baseline_id": "bbbe4dcd4055d9d3cf2eb440",
+            "loss_delta": 0.05112264426706825,
+            "f1_delta": {
+              "micro_f1": -0.08041237113402055,
+              "macro_f1": -0.08087398461071205,
+              "weighted_f1": -0.08270823308240371
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "d14a784e979ebe3dc45965dd",
+            "baseline_id": "5182f6b3f965a548b683b4c4",
+            "loss_delta": -0.008483902177316316,
+            "f1_delta": {
+              "micro_f1": -0.008247422680412342,
+              "macro_f1": -0.008085589080508604,
+              "weighted_f1": -0.008341101008423557
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "91808a9f45f41f73b7cddc76",
+            "baseline_id": "61924e5fec1cbdb1303e1d31",
+            "loss_delta": -0.01738023024982982,
+            "f1_delta": {
+              "micro_f1": -0.03472222222222221,
+              "macro_f1": -0.03695088981203698,
+              "weighted_f1": -0.031559211096752415
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "d5d6a2ba2c20f3a0dba6bf04",
+            "baseline_id": "0f96e85bf73cf55d97c1a237",
+            "loss_delta": -0.021358819291427855,
+            "f1_delta": {
+              "micro_f1": -0.01620370370370372,
+              "macro_f1": -0.01284154950921057,
+              "weighted_f1": -0.0135350203926623
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "2ef2cd8807e9300533121a51",
+            "baseline_id": "b602275fea017c8fa9acb867",
+            "loss_delta": 0.04528761724611435,
+            "f1_delta": {
+              "micro_f1": 0.01851851851851849,
+              "macro_f1": -0.011432366860286702,
+              "weighted_f1": 0.005035319971865793
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "390634b0ed67c471ad1d06af",
+            "baseline_id": "be19294ca78fef2c02148461",
+            "loss_delta": -0.07985727787658578,
+            "f1_delta": {
+              "micro_f1": 0.09375,
+              "macro_f1": 0.23062286134443988,
+              "weighted_f1": 0.06472957395723256
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "e4c4ef7b45b2a30d9cb3a8a8",
+            "baseline_id": "15db84e59b79550d389eef30",
+            "loss_delta": 0.043521465740127,
+            "f1_delta": {
+              "micro_f1": -0.03605769230769229,
+              "macro_f1": -0.15977066345453317,
+              "weighted_f1": -0.029287266635997677
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "000ad0253eb6ef8c15a410ea",
+            "baseline_id": "0fd8e37ced53fcc4e917c81c",
+            "loss_delta": 0.048213644364695635,
+            "f1_delta": {
+              "micro_f1": 0.016826923076923017,
+              "macro_f1": 0.04619652689538334,
+              "weighted_f1": 0.011737855537093167
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": 0.00479322875949197,
+          "Frank": 0.002182855901618893,
+          "Ian": 0.003959277409412283
+        },
+        "mean_loss_delta": 0.003645120690174382,
+        "lower_mean_loss": false,
+        "people_improved": 0,
+        "passed": false
+      },
+      {
+        "value": 170,
+        "unit": "degrees",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "bace97c306e4ce3e4a5bae3c",
+            "baseline_id": "ce93ebb8a0633be141cc07f4",
+            "loss_delta": -0.07575031090685247,
+            "f1_delta": {
+              "micro_f1": -0.004123711340206171,
+              "macro_f1": -0.0040331396769553995,
+              "weighted_f1": -0.004132323926029247
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "13cca5c2d0a2f1b6e92ee28d",
+            "baseline_id": "bbbe4dcd4055d9d3cf2eb440",
+            "loss_delta": 0.03311781362172039,
+            "f1_delta": {
+              "micro_f1": -0.014432989690721598,
+              "macro_f1": -0.014439287418135827,
+              "weighted_f1": -0.014396569912426105
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "68e8762e1c2ddd2a8108b1d8",
+            "baseline_id": "5182f6b3f965a548b683b4c4",
+            "loss_delta": -0.012651270661210245,
+            "f1_delta": {
+              "micro_f1": -0.028865979381443307,
+              "macro_f1": -0.028666505263620468,
+              "weighted_f1": -0.02905126425636695
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "50151f7380c04acfd4acd8b6",
+            "baseline_id": "61924e5fec1cbdb1303e1d31",
+            "loss_delta": -0.013876582357489897,
+            "f1_delta": {
+              "micro_f1": 0.0,
+              "macro_f1": 0.0,
+              "weighted_f1": 0.0
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "6e5cc9ee2b21bc68fa16eeaf",
+            "baseline_id": "0f96e85bf73cf55d97c1a237",
+            "loss_delta": 0.022121389954429527,
+            "f1_delta": {
+              "micro_f1": 0.0023148148148148806,
+              "macro_f1": -0.0008525542688804233,
+              "weighted_f1": 0.000830638304505027
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "d6722a0679eca77217c46192",
+            "baseline_id": "b602275fea017c8fa9acb867",
+            "loss_delta": 0.007203731604398467,
+            "f1_delta": {
+              "micro_f1": 0.01851851851851849,
+              "macro_f1": 0.01558731233330568,
+              "weighted_f1": 0.01614451405207451
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "2e550ebebad37ae2a3fe7be6",
+            "baseline_id": "be19294ca78fef2c02148461",
+            "loss_delta": -0.035052760928623694,
+            "f1_delta": {
+              "micro_f1": 0.06730769230769229,
+              "macro_f1": 0.12571827124447277,
+              "weighted_f1": 0.04413499776964602
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "18b07b7c6b69c5855db1ea07",
+            "baseline_id": "15db84e59b79550d389eef30",
+            "loss_delta": 0.024365830847965356,
+            "f1_delta": {
+              "micro_f1": -0.012019230769230838,
+              "macro_f1": -0.06296904913215207,
+              "weighted_f1": -0.010406078365764682
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "6e1c9f96d95a15a630a62f9b",
+            "baseline_id": "0fd8e37ced53fcc4e917c81c",
+            "loss_delta": 0.016972604026609522,
+            "f1_delta": {
+              "micro_f1": 0.019230769230769162,
+              "macro_f1": 0.07719941657751828,
+              "weighted_f1": 0.015082433787331762
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": -0.018427922648780775,
+          "Frank": 0.005149513067112699,
+          "Ian": 0.002095224648650395
+        },
+        "mean_loss_delta": -0.003727728311005894,
+        "lower_mean_loss": true,
+        "people_improved": 1,
+        "passed": false
+      }
+    ],
+    "shift_m": [
+      {
+        "value": 0.275,
+        "unit": "m",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "9c7118c6baf6f6457eca8528",
+            "baseline_id": "bace97c306e4ce3e4a5bae3c",
+            "loss_delta": 0.03547395459962305,
+            "f1_delta": {
+              "micro_f1": 0.01855670103092777,
+              "macro_f1": 0.018674440676737625,
+              "weighted_f1": 0.01846008360941942
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "00ce5c8c4e6af18e11b0474c",
+            "baseline_id": "13cca5c2d0a2f1b6e92ee28d",
+            "loss_delta": -0.08109006355352655,
+            "f1_delta": {
+              "micro_f1": 0.012371134020618513,
+              "macro_f1": 0.012598976485783009,
+              "weighted_f1": 0.012123064187547272
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "691f2328623c2ec3bb859a32",
+            "baseline_id": "68e8762e1c2ddd2a8108b1d8",
+            "loss_delta": 0.01317757832999289,
+            "f1_delta": {
+              "micro_f1": -0.0020618556701030855,
+              "macro_f1": -0.002179362980302746,
+              "weighted_f1": -0.0018500287599898524
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "5502c7464e3cff5c39e11f71",
+            "baseline_id": "50151f7380c04acfd4acd8b6",
+            "loss_delta": -0.16808037266524628,
+            "f1_delta": {
+              "micro_f1": 0.00694444444444442,
+              "macro_f1": 0.07263895182023328,
+              "weighted_f1": 0.03606125676165706
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "6ca6be2fcf3a10ade2a38b87",
+            "baseline_id": "6e5cc9ee2b21bc68fa16eeaf",
+            "loss_delta": 0.09674347844353531,
+            "f1_delta": {
+              "micro_f1": -0.02083333333333337,
+              "macro_f1": -0.06648863978683084,
+              "weighted_f1": -0.03956831943977235
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "2d6eb9e422b3c8a392e86ebb",
+            "baseline_id": "d6722a0679eca77217c46192",
+            "loss_delta": 0.03860375260027887,
+            "f1_delta": {
+              "micro_f1": -0.01157407407407407,
+              "macro_f1": -0.01859900041718232,
+              "weighted_f1": -0.013147809359930762
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "379e8b783fc7e61f45e51b8a",
+            "baseline_id": "2e550ebebad37ae2a3fe7be6",
+            "loss_delta": -0.014688287548781626,
+            "f1_delta": {
+              "micro_f1": 0.019230769230769162,
+              "macro_f1": 0.06228190824926827,
+              "weighted_f1": 0.014028376686604394
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "c76b26ed60280a8ee94dd501",
+            "baseline_id": "18b07b7c6b69c5855db1ea07",
+            "loss_delta": 0.0504275874686826,
+            "f1_delta": {
+              "micro_f1": -0.033653846153846145,
+              "macro_f1": -0.11534008437097398,
+              "weighted_f1": -0.02513993570328299
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "c52f0946329768cb6f16f593",
+            "baseline_id": "6e1c9f96d95a15a630a62f9b",
+            "loss_delta": 0.03644635658049111,
+            "f1_delta": {
+              "micro_f1": -0.03605769230769229,
+              "macro_f1": -0.12664391532316066,
+              "weighted_f1": -0.027134025981994214
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": -0.010812843541303538,
+          "Frank": -0.010911047207144031,
+          "Ian": 0.024061885500130695
+        },
+        "mean_loss_delta": 0.0007793315838943755,
+        "lower_mean_loss": false,
+        "people_improved": 2,
+        "passed": false
+      },
+      {
+        "value": 0.325,
+        "unit": "m",
+        "pairs": [
+          {
+            "person": "Bob",
+            "seed": 0,
+            "fit_id": "0cf618c68997269aec778b1c",
+            "baseline_id": "bace97c306e4ce3e4a5bae3c",
+            "loss_delta": -0.010021967358570194,
+            "f1_delta": {
+              "micro_f1": 0.016494845360824684,
+              "macro_f1": 0.016595090598596873,
+              "weighted_f1": 0.01641427050938382
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 1,
+            "fit_id": "2642d073e4b12e6f9af72190",
+            "baseline_id": "13cca5c2d0a2f1b6e92ee28d",
+            "loss_delta": 0.0527719538154251,
+            "f1_delta": {
+              "micro_f1": -0.11134020618556706,
+              "macro_f1": -0.1133674807532048,
+              "weighted_f1": -0.11653033034949434
+            }
+          },
+          {
+            "person": "Bob",
+            "seed": 2,
+            "fit_id": "634c39b89f49a1e52d44e762",
+            "baseline_id": "68e8762e1c2ddd2a8108b1d8",
+            "loss_delta": -0.021651042102496132,
+            "f1_delta": {
+              "micro_f1": 0.006185567010309256,
+              "macro_f1": 0.006189669666195385,
+              "weighted_f1": 0.006156215901173545
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 0,
+            "fit_id": "207e0a4d5fea57534721b2de",
+            "baseline_id": "50151f7380c04acfd4acd8b6",
+            "loss_delta": -0.020275815883776138,
+            "f1_delta": {
+              "micro_f1": -0.00694444444444442,
+              "macro_f1": 0.010985773521087205,
+              "weighted_f1": 0.0028071149973443177
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 1,
+            "fit_id": "69e01e151f384a9b8a4f6289",
+            "baseline_id": "6e5cc9ee2b21bc68fa16eeaf",
+            "loss_delta": 0.06364016643349252,
+            "f1_delta": {
+              "micro_f1": -0.01157407407407407,
+              "macro_f1": -0.03532575889678846,
+              "weighted_f1": -0.02087368939346057
+            }
+          },
+          {
+            "person": "Frank",
+            "seed": 2,
+            "fit_id": "ccd2768ffb2edcb6c1492c5b",
+            "baseline_id": "d6722a0679eca77217c46192",
+            "loss_delta": 0.002178964835985231,
+            "f1_delta": {
+              "micro_f1": -0.0092592592592593,
+              "macro_f1": -0.005096782950109846,
+              "weighted_f1": -0.007201391716528671
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 0,
+            "fit_id": "3162f3b9302e5b8e20359f04",
+            "baseline_id": "2e550ebebad37ae2a3fe7be6",
+            "loss_delta": -0.00022133621763031908,
+            "f1_delta": {
+              "micro_f1": 0.014423076923076872,
+              "macro_f1": 0.0554324768306067,
+              "weighted_f1": 0.011133292290263719
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 1,
+            "fit_id": "1e488d050cf2fc4386f6ca5e",
+            "baseline_id": "18b07b7c6b69c5855db1ea07",
+            "loss_delta": 0.014574282469466529,
+            "f1_delta": {
+              "micro_f1": -0.0024038461538461453,
+              "macro_f1": -0.01698105771006042,
+              "weighted_f1": -0.002379986265176548
+            }
+          },
+          {
+            "person": "Ian",
+            "seed": 2,
+            "fit_id": "a4145ac2cf60781d17404451",
+            "baseline_id": "6e1c9f96d95a15a630a62f9b",
+            "loss_delta": 0.07119796428123557,
+            "f1_delta": {
+              "micro_f1": -0.038461538461538436,
+              "macro_f1": -0.13274653780381973,
+              "weighted_f1": -0.028798837460159432
+            }
+          }
+        ],
+        "per_person_loss_delta": {
+          "Bob": 0.007032981451452924,
+          "Frank": 0.015181105128567204,
+          "Ian": 0.02851697017769059
+        },
+        "mean_loss_delta": 0.01691035225257024,
+        "lower_mean_loss": false,
+        "people_improved": 0,
+        "passed": false
+      }
+    ]
+  },
+  "recipes": {
+    "off": {
+      "setting": {
+        "training.lr": 0.005,
+        "training.weight_decay": 0.001,
+        "model.arch.dropout": 0.35,
+        "model.arch.width": 256,
+        "model.augment.point_drop": 0.0,
+        "model.augment.jitter": 0.0,
+        "model.augment.shift_m": 0.0,
+        "model.augment.height_m": 0.0,
+        "model.augment.yaw_deg": 0.0,
+        "model.augment.tilt_deg": 0.0,
+        "model.augment.mirror": false,
+        "model.augment.ghost_points": 0.0,
+        "model.augment.snr_jitter_db": 0.0,
+        "model.augment.doppler_reverse": false,
+        "model.augment.localization_range_std_m": 0.0,
+        "model.augment.localization_angle_std_deg": 0.0
+      },
+      "mean_val_loss": 0.370829268195328,
+      "epochs": 8
+    },
+    "nominal": {
+      "setting": {
+        "training.lr": 0.005,
+        "training.weight_decay": 0.001,
+        "model.arch.dropout": 0.35,
+        "model.arch.width": 256,
+        "model.augment.point_drop": 0.3,
+        "model.augment.jitter": 0.0,
+        "model.augment.shift_m": 0.3,
+        "model.augment.height_m": 0.0,
+        "model.augment.yaw_deg": 180,
+        "model.augment.tilt_deg": 0.0,
+        "model.augment.mirror": false,
+        "model.augment.ghost_points": 0.0,
+        "model.augment.snr_jitter_db": 0.0,
+        "model.augment.doppler_reverse": false,
+        "model.augment.localization_range_std_m": 0.0,
+        "model.augment.localization_angle_std_deg": 3
+      },
+      "mean_val_loss": 0.3695043297450215,
+      "epochs": 7
+    },
+    "tuned": {
+      "setting": {
+        "training.lr": 0.005,
+        "training.weight_decay": 0.001,
+        "model.arch.dropout": 0.35,
+        "model.arch.width": 256,
+        "model.augment.point_drop": 0.4,
+        "model.augment.jitter": 0.0,
+        "model.augment.shift_m": 0.3,
+        "model.augment.height_m": 0.0,
+        "model.augment.yaw_deg": 170,
+        "model.augment.tilt_deg": 0.0,
+        "model.augment.mirror": false,
+        "model.augment.ghost_points": 0.0,
+        "model.augment.snr_jitter_db": 0.0,
+        "model.augment.doppler_reverse": false,
+        "model.augment.localization_range_std_m": 0.0,
+        "model.augment.localization_angle_std_deg": 3
+      },
+      "mean_val_loss": 0.3585702505651915,
+      "epochs": 10
+    }
+  }
+}
