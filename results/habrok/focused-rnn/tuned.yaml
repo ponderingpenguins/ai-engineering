@@ -1,0 +1,28 @@
+model: rnn
+windowing:
+  target: lying_annotation
+  collapse_lying: true
+  window_len: 16
+  label_rule: any_lying
+  max_points: 128
+setting:
+  training.batch_size: 32
+  training.class_weights: true
+  training.oversample_ratio: null
+  training.patience: 5
+  training.evals_per_epoch: 1
+  model.arch.feature_dropout: 0.3
+  model.arch.feat_dim: 64
+  training.lr: 0.005
+  training.weight_decay: 0.0001
+  model.arch.dropout: 0.6
+  model.arch.hidden: 192
+  model.augment.noise: 0.0
+  model.augment.range_shift_bins: 13
+  model.augment.floor_jitter: 0.0
+  model.augment.time_reverse: false
+  model.augment.doppler_reverse: true
+epochs: 4
+wins: 1
+of_folds: 4
+mean_val_loss: 0.4094574712446927
